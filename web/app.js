@@ -18,6 +18,55 @@
     isRouting: false,
   };
 
+  function applyTheme(theme) {
+    const isLight = theme === "light";
+    document.documentElement.dataset.theme = isLight ? "light" : "dark";
+    const toggle = document.getElementById("theme-toggle");
+    if (toggle) {
+      const label = isLight ? "Dark" : "Light";
+      toggle.setAttribute("aria-label", `Switch to ${isLight ? "dark" : "light"} theme`);
+      toggle.title = `Switch to ${isLight ? "dark" : "light"} theme`;
+      toggle.querySelector(".theme-toggle-icon").textContent = isLight ? "☾" : "☼";
+      toggle.querySelector(".theme-toggle-label").textContent = label;
+    }
+
+    if (window.Plotly) {
+      const colors = isLight
+        ? { font: "#1e293b", grid: "rgba(71,85,105,0.16)", plot: "rgba(248,250,252,0.84)" }
+        : { font: "#e2e8f0", grid: "rgba(255,255,255,0.08)", plot: "rgba(10,14,22,0.72)" };
+      document.querySelectorAll(".js-plotly-plot").forEach(plot => {
+        window.Plotly.relayout(plot, {
+          "paper_bgcolor": "rgba(0,0,0,0)",
+          "plot_bgcolor": colors.plot,
+          "font.color": colors.font,
+          "title.font.color": colors.font,
+          "xaxis.gridcolor": colors.grid,
+          "yaxis.gridcolor": colors.grid,
+        });
+      });
+    }
+  }
+
+  function initTheme() {
+    let theme = "dark";
+    try {
+      const savedTheme = window.localStorage.getItem("kyber-theme");
+      if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
+    } catch (err) {
+      console.warn("Could not read the saved KYBER theme preference.", err);
+    }
+    applyTheme(theme);
+    document.getElementById("theme-toggle")?.addEventListener("click", () => {
+      const nextTheme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      applyTheme(nextTheme);
+      try {
+        window.localStorage.setItem("kyber-theme", nextTheme);
+      } catch (err) {
+        console.warn("Could not save the KYBER theme preference.", err);
+      }
+    });
+  }
+
   function starKeyToSlug(keyOrMeta) {
     if (!keyOrMeta) return "kepler-10";
     if (typeof keyOrMeta === "object" && keyOrMeta.slug) return keyOrMeta.slug;
@@ -65,10 +114,23 @@
   };
   const PLOTLY_CFG = { responsive: true, displaylogo: false };
   function plotLayout(titleStr, extra = {}) {
-    const out = { ...PLOTLY_BASE, ...extra };
-    if (titleStr) out.title = { text: titleStr, font: { size: 15, color: "#f8fafc" } };
-    if (extra.xaxis) out.xaxis = { ...PLOTLY_BASE.xaxis, ...extra.xaxis, ...(typeof extra.xaxis.title === "string" ? { title: { text: extra.xaxis.title, standoff: 12 } } : {}) };
-    if (extra.yaxis) out.yaxis = { ...PLOTLY_BASE.yaxis, ...extra.yaxis, ...(typeof extra.yaxis.title === "string" ? { title: { text: extra.yaxis.title, standoff: 10 } } : {}) };
+    const isLight = document.documentElement.dataset.theme === "light";
+    const colors = isLight
+      ? { font: "#1e293b", grid: "rgba(71,85,105,0.16)", plot: "rgba(248,250,252,0.84)" }
+      : { font: "#e2e8f0", grid: "rgba(255,255,255,0.08)", plot: "rgba(10,14,22,0.72)" };
+    const out = {
+      ...PLOTLY_BASE,
+      template: isLight ? "plotly_white" : "plotly_dark",
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: colors.plot,
+      font: { ...PLOTLY_BASE.font, color: colors.font },
+      xaxis: { ...PLOTLY_BASE.xaxis, gridcolor: colors.grid },
+      yaxis: { ...PLOTLY_BASE.yaxis, gridcolor: colors.grid },
+      ...extra,
+    };
+    if (titleStr) out.title = { text: titleStr, font: { size: 15, color: colors.font } };
+    if (extra.xaxis) out.xaxis = { ...out.xaxis, ...extra.xaxis, ...(typeof extra.xaxis.title === "string" ? { title: { text: extra.xaxis.title, standoff: 12 } } : {}) };
+    if (extra.yaxis) out.yaxis = { ...out.yaxis, ...extra.yaxis, ...(typeof extra.yaxis.title === "string" ? { title: { text: extra.yaxis.title, standoff: 10 } } : {}) };
     return out;
   }
 
@@ -938,7 +1000,7 @@
     document.getElementById("btn-top").addEventListener("click", () => { setHeroShowcaseMode(false); startFlyTo(new THREE.Vector3(0, 52, 0.01), new THREE.Vector3(0, 0, 0), false); });
     document.getElementById("btn-edge").addEventListener("click", () => { setHeroShowcaseMode(false); startFlyTo(new THREE.Vector3(0, 0.4, 42), new THREE.Vector3(0, 0, 0), false); });
     document.getElementById("btn-observer").addEventListener("click", activateObserverView);
-    document.getElementById("btn-hero-observer").addEventListener("click", activateObserverView);
+    document.getElementById("btn-hero-observer")?.addEventListener("click", activateObserverView);
     document.getElementById("btn-hero-anatomy").addEventListener("click", () => navigateTo("#/anatomy"));
     const scrollBtn = document.getElementById("btn-scroll-explore");
     if (scrollBtn) scrollBtn.addEventListener("click", () => document.getElementById("news-gallery").scrollIntoView({ behavior: "smooth" }));
@@ -3649,6 +3711,7 @@
 
   // ==================== BOOTSTRAP ====================
   async function boot() {
+    initTheme();
     document.querySelectorAll("#analysis-subnav .nav-pill").forEach(b => b.addEventListener("click", () => switchSubView(b.dataset.sub)));
     document.getElementById("btn-news-to-anatomy").addEventListener("click", () => navigateTo("#/anatomy"));
     document.getElementById("btn-reset-demo")?.addEventListener("click", async () => {

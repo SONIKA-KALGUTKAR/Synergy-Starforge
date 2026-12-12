@@ -750,3 +750,185 @@ details.planet-acc[open] summary { border-bottom: 1px solid rgba(255, 255, 255, 
   .dock-card { height: auto; min-height: 118px; }
   .chapter-card { padding: 18px; }
 }
+
+/* Starfield workspace and focused landing experience */
+html { color-scheme: dark; }
+body {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 72% 14%, rgba(35, 57, 98, 0.22), transparent 44%),
+    radial-gradient(ellipse at 18% 68%, rgba(24, 53, 78, 0.14), transparent 42%),
+    #05070a;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.62;
+  background-image:
+    radial-gradient(1px 1px at 7% 18%, rgba(255,255,255,.82) 99%, transparent),
+    radial-gradient(1px 1px at 24% 73%, rgba(186,230,253,.72) 99%, transparent),
+    radial-gradient(1px 1px at 38% 31%, rgba(255,255,255,.68) 99%, transparent),
+    radial-gradient(1px 1px at 55% 83%, rgba(255,255,255,.62) 99%, transparent),
+    radial-gradient(1px 1px at 74% 26%, rgba(186,230,253,.75) 99%, transparent),
+    radial-gradient(1px 1px at 91% 61%, rgba(255,255,255,.72) 99%, transparent),
+    radial-gradient(2px 2px at 16% 46%, rgba(255,255,255,.52) 99%, transparent),
+    radial-gradient(2px 2px at 83% 88%, rgba(255,255,255,.45) 99%, transparent);
+}
+.top-navbar { border-radius: 18px; }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(255,255,255,.06);
+  color: var(--text-primary);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.theme-toggle:hover { background: rgba(255,255,255,.12); border-color: var(--glass-border-hi); transform: translateY(-1px); }
+.theme-toggle-icon { color: var(--cyan); font-size: 15px; line-height: 1; }
+.section-wrap { margin-top: 32px; }
+
+/* Light mode keeps the orbital canvas dark while making analysis pages readable. */
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="light"] body {
+  --bg-obsidian: #f4f7fb;
+  --glass-bg: rgba(255,255,255,.92);
+  --glass-bg-strong: #ffffff;
+  --glass-border: rgba(15,23,42,.12);
+  --glass-border-hi: rgba(15,23,42,.24);
+  --text-primary: #172033;
+  --text-muted: #64748b;
+  background:
+    radial-gradient(ellipse at 84% 8%, rgba(125, 211, 252, .16), transparent 38%),
+    #f4f7fb;
+  color: #172033;
+}
+html[data-theme="light"] body::before { opacity: .16; }
+html[data-theme="light"] .top-navbar {
+  background: rgba(255,255,255,.9);
+  border-color: rgba(15,23,42,.12);
+  box-shadow: 0 12px 32px rgba(15,23,42,.09);
+}
+html[data-theme="light"] .nav-wordmark,
+html[data-theme="light"] .nav-pill,
+html[data-theme="light"] .theme-toggle,
+html[data-theme="light"] .footer-links a,
+html[data-theme="light"] .footer-links button { color: #334155; }
+html[data-theme="light"] .nav-pills,
+html[data-theme="light"] .theme-toggle { background: rgba(15,23,42,.04); border-color: rgba(15,23,42,.1); }
+html[data-theme="light"] .nav-pill.active { color: #0f172a; background: #e8f1fb; border-color: #cbd9e8; }
+html[data-theme="light"] .nav-pill:hover,
+html[data-theme="light"] .footer-links a:hover,
+html[data-theme="light"] .footer-links button:hover { color: #0369a1; }
+html[data-theme="light"] .glass-search,
+html[data-theme="light"] .glass-select,
+html[data-theme="light"] .icet-filter {
+  color: #172033;
+  color-scheme: light;
+  background: #fff;
+  border-color: rgba(15,23,42,.16);
+  box-shadow: none;
+}
+html[data-theme="light"] .glass-search::placeholder,
+html[data-theme="light"] .icet-filter::placeholder { color: #8290a4; }
+html[data-theme="light"] .glass-select option,
+html[data-theme="light"] .glass-select optgroup { background: #fff; color: #172033; }
+html[data-theme="light"] .search-popover,
+html[data-theme="light"] .icet-col-pop {
+  color: #172033;
+  background: rgba(255,255,255,.98);
+  border-color: rgba(15,23,42,.14);
+  box-shadow: 0 18px 42px rgba(15,23,42,.14);
+}
+html[data-theme="light"] .search-item { color: #172033; }
+html[data-theme="light"] .search-item-main small,
+html[data-theme="light"] .search-item-meta,
+html[data-theme="light"] .icet-col-chk { color: #64748b; }
+html[data-theme="light"] .btn-pill,
+html[data-theme="light"] .btn-dark {
+  color: #334155;
+  background: #fff;
+  border-color: rgba(15,23,42,.14);
+  box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+html[data-theme="light"] .btn-pill:hover,
+html[data-theme="light"] .btn-dark:hover { color: #0f172a; background: #f1f5f9; border-color: #94a3b8; }
+html[data-theme="light"] .glass-panel,
+html[data-theme="light"] .sub-nav,
+html[data-theme="light"] .anat-note,
+html[data-theme="light"] .sim-controls,
+html[data-theme="light"] .sim-canvas-box,
+html[data-theme="light"] .ov-param,
+html[data-theme="light"] .kpi-box,
+html[data-theme="light"] .plot-card,
+html[data-theme="light"] .gate-card,
+html[data-theme="light"] .zoo-card,
+html[data-theme="light"] .yt-link-card {
+  color: #172033;
+  background: #fff;
+  border-color: rgba(15,23,42,.11);
+  box-shadow: 0 8px 26px rgba(15,23,42,.045);
+}
+html[data-theme="light"] .hero-stage,
+html[data-theme="light"] .hero-stage .glass-panel,
+html[data-theme="light"] .dock-card,
+html[data-theme="light"] .callout-card,
+html[data-theme="light"] .top-right-pills { color: #f8fafc; }
+html[data-theme="light"] #view-star :is(h1,h2,h3,h4,p,summary,td,th,.ov-lbl,.ov-val,.ov-sub,.chapter-k),
+html[data-theme="light"] #view-anatomy :is(h1,h2,h3,h4,p,label,span,.chapter-title,.chapter-lead,.anat-kpi,.anat-note,.ctrl-row,.ctrl-hdr,.ov-lbl),
+html[data-theme="light"] #view-analysis :is(h1,h2,h3,h4,p,label,td,th,.kpi-k,.kpi-v,.wb-toolbar,.chapter-k,.chapter-title,.ctrl-row),
+html[data-theme="light"] .site-footer,
+html[data-theme="light"] .credit-strip { color: #334155; }
+html[data-theme="light"] #view-star :is(div,span,p,strong,td,th,li,summary,h1,h2,h3,h4,label),
+html[data-theme="light"] #view-anatomy :is(div,span,p,strong,td,th,li,summary,h1,h2,h3,h4,label),
+html[data-theme="light"] #view-analysis :is(div,span,p,strong,td,th,li,summary,h1,h2,h3,h4,label) { color: #334155 !important; }
+html[data-theme="light"] #view-star .chapter-k,
+html[data-theme="light"] #view-anatomy .chapter-k,
+html[data-theme="light"] #view-analysis .chapter-k,
+html[data-theme="light"] #view-star .ov-lbl,
+html[data-theme="light"] #view-star .ov-sub,
+html[data-theme="light"] #view-anatomy .chapter-lead,
+html[data-theme="light"] #view-analysis .kpi-k { color: #0369a1 !important; }
+html[data-theme="light"] .ov-lbl,
+html[data-theme="light"] .ov-sub,
+html[data-theme="light"] .chapter-lead,
+html[data-theme="light"] .kpi-k,
+html[data-theme="light"] .kpi-s,
+html[data-theme="light"] .anat-kpi .ak-lbl,
+html[data-theme="light"] .anat-note p { color: #64748b !important; }
+html[data-theme="light"] .ov-val,
+html[data-theme="light"] .kpi-v,
+html[data-theme="light"] .anat-kpi .ak-val,
+html[data-theme="light"] .anat-note h4,
+html[data-theme="light"] .news-title,
+html[data-theme="light"] .zoo-name,
+html[data-theme="light"] .yt-title { color: #172033 !important; }
+html[data-theme="light"] .verdict-planet { color: #047857 !important; }
+html[data-theme="light"] .verdict-review { color: #a16207 !important; }
+html[data-theme="light"] .verdict-fp { color: #b91c1c !important; }
+html[data-theme="light"] .verdict-insuff { color: #0369a1 !important; }
+html[data-theme="light"] table.kyber-table th,
+html[data-theme="light"] table.icet-table th { color: #475569; background: #edf2f7; }
+html[data-theme="light"] table.kyber-table td,
+html[data-theme="light"] table.icet-table td { color: #334155; border-color: rgba(15,23,42,.08); }
+html[data-theme="light"] table.kyber-table tr:hover,
+html[data-theme="light"] table.icet-table tr:hover { background: rgba(14,116,144,.06); }
+html[data-theme="light"] .table-wrap { border-color: rgba(15,23,42,.12); }
+html[data-theme="light"] .site-footer { border-color: rgba(15,23,42,.12); }
+html[data-theme="light"] .btn-white { color: #fff; background: #0f172a; border-color: #0f172a; }
+html[data-theme="light"] .btn-white:hover { color: #fff; background: #1e293b; }
+
+@media (max-width: 780px) {
+  .theme-toggle { padding: 0 10px; }
+  .theme-toggle-label { display: none; }
+}

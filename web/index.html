@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
-  <link rel="stylesheet" href="/styles.css?v=16" />
+  <link rel="stylesheet" href="/styles.css?v=18" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -26,6 +26,10 @@
     </nav>
 
     <div class="nav-right">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
+        <span aria-hidden="true" class="theme-toggle-icon">☼</span>
+        <span class="theme-toggle-label">Light</span>
+      </button>
       <div class="nav-search-wrap" id="star-search-wrap">
         <input type="search" id="star-search-input" class="glass-search" placeholder="Search or pick star (KIC, TIC, KOI...)" autocomplete="off" aria-label="Search cached stars" />
         <div id="star-search-results" class="search-popover" role="listbox" aria-label="Star search suggestions"></div>
@@ -182,7 +186,7 @@
           </div>
 
           <div class="dock-card">
-            <div class="dock-hdr"><span>SYSTEM SCAN</span><span style="color:#6ee7b7;">● LIVE</span></div>
+            <div class="dock-hdr"><span>SYSTEM SCAN</span><span id="card3-state" style="color:#6ee7b7;">● LIVE</span></div>
             <div style="flex:1; display:flex; align-items:center; justify-content:center; position:relative; z-index:2;">
               <canvas id="radar-canvas" width="156" height="82" style="width:156px; height:82px;"></canvas>
             </div>
@@ -1116,6 +1120,6 @@
   </footer>
   </div>
 
-  <script src="/app.js?v=16" defer></script>
+  <script src="/app.js?v=18" defer></script>
 </body>
 </html>
