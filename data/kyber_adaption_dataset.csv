@@ -1,0 +1,481 @@
+prompt,completion,label
+"Exoplanet Transit Vetting Assessment
+Star: KIC 11904151 (Kepler-10) | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=1.293 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 0.83752 days
+- Transit Depth: 176.4 +/- 1.9 ppm
+- Transit Duration: 1.85 +/- 0.03 hours
+- Detection SNR: 87.75 (Red-Noise Corrected SNR: 73.24, TLS/BLS SDE: 30.09, Pont beta: 1.20)
+- Fitted Impact Parameter b: 0.51
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.78 sigma (odd=150 ppm, even=145 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 1.17 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 1.054 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.427 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.697 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 73.2: no significant secondary eclipse (1.17 sigma <= 3.0 sigma); consistent odd/even depths (0.78 sigma <= 3.0 sigma); Keplerian duration ratio (1.05 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.43 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.70 <= 1.05), consistent with a planetary transit (176 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 11904151 (Kepler-10) | Mission: Kepler | Candidate Index: 2
+Host Parameters: stellar_density=1.293 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 45.28833 days
+- Transit Depth: 463.9 +/- 8.5 ppm
+- Transit Duration: 6.52 +/- 0.16 hours
+- Detection SNR: 53.60 (Red-Noise Corrected SNR: 39.70, TLS/BLS SDE: 17.57, Pont beta: 1.35)
+- Fitted Impact Parameter b: 0.90
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.02 sigma (odd=302 ppm, even=303 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.985 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.648 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.811 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 39.7: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.02 sigma <= 3.0 sigma); Keplerian duration ratio (0.98 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.65 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.81 <= 1.05), consistent with a planetary transit (464 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 11904151 (Kepler-10) | Mission: Kepler | Candidate Index: 3
+Host Parameters: stellar_density=1.293 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 47.18566 days
+- Transit Depth: 223.8 +/- 32.1 ppm
+- Transit Duration: 1.75 +/- 0.20 hours
+- Detection SNR: 9.97 (Red-Noise Corrected SNR: 8.69, TLS/BLS SDE: 8.85, Pont beta: 1.15)
+- Fitted Impact Parameter b: 3.60
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.00 sigma (odd=0 ppm, even=293 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.263 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.395 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 1.000 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. Core planetary indicators hold (no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.00 sigma <= 3.0 sigma); Keplerian duration ratio (0.26 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.39 >= 0.25) at SNR_red=8.7), despite a vetting alert on stronger harmonic period-alias power (alias ratio 1.00).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 11442793 (Kepler-90) | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=1.063 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 108.55102 days
+- Transit Depth: 3773.1 +/- 95.5 ppm
+- Transit Duration: 10.42 +/- 0.37 hours
+- Detection SNR: 115.82 (Red-Noise Corrected SNR: 28.02, TLS/BLS SDE: 9.07, Pont beta: 4.13)
+- Fitted Impact Parameter b: 0.78
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 12.92 sigma (odd=46 ppm, even=4852 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.27 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 1.133 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.638 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.757 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. Core planetary indicators hold (no significant secondary eclipse (0.27 sigma <= 3.0 sigma); Keplerian duration ratio (1.13 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.64 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.76 <= 1.05) at SNR_red=28.0), despite a vetting alert on odd/even transit depth mismatch of 12.92 sigma (> 3.0 sigma; odd=46 ppm vs. even=4852 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 11442793 (Kepler-90) | Mission: Kepler | Candidate Index: 2
+Host Parameters: stellar_density=1.063 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 113.15913 days
+- Transit Depth: 2743.4 +/- 39.2 ppm
+- Transit Duration: 10.75 +/- 0.19 hours
+- Detection SNR: 74.04 (Red-Noise Corrected SNR: 56.80, TLS/BLS SDE: 9.97, Pont beta: 1.30)
+- Fitted Impact Parameter b: 1.40
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 14.86 sigma (odd=265 ppm, even=3589 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 1.164 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.668 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.644 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. Core planetary indicators hold (no significant secondary eclipse (0.00 sigma <= 3.0 sigma); Keplerian duration ratio (1.16 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.67 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.64 <= 1.05) at SNR_red=56.8), despite a vetting alert on odd/even transit depth mismatch of 14.86 sigma (> 3.0 sigma; odd=265 ppm vs. even=3589 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 11442793 (Kepler-90) | Mission: Kepler | Candidate Index: 3
+Host Parameters: stellar_density=1.063 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 59.75001 days
+- Transit Depth: 553.8 +/- 28.6 ppm
+- Transit Duration: 5.74 +/- 0.32 hours
+- Detection SNR: 19.77 (Red-Noise Corrected SNR: 17.89, TLS/BLS SDE: 13.55, Pont beta: 1.11)
+- Fitted Impact Parameter b: 0.64
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 1.02 sigma (odd=461 ppm, even=374 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.35 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.790 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.888 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.799 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 17.9: no significant secondary eclipse (0.35 sigma <= 3.0 sigma); consistent odd/even depths (1.02 sigma <= 3.0 sigma); Keplerian duration ratio (0.79 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.89 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.80 <= 1.05), consistent with a planetary transit (554 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: TIC 150428135 (TOI-700) | Mission: TESS | Candidate Index: 1
+Host Parameters: Teff=3482 K, R_star=0.42 R_sun, stellar_density=7.896 g/cm^3
+Measured Transit Observables:
+- Orbital Period: 16.04830 days
+- Transit Depth: 2164.9 +/- 122.9 ppm
+- Transit Duration: 1.49 +/- 0.09 hours
+- Detection SNR: 16.57 (Red-Noise Corrected SNR: 16.57, TLS/BLS SDE: 12.21, Pont beta: 1.00)
+- Fitted Impact Parameter b: 1.44
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.53 sigma (odd=1942 ppm, even=2272 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.311 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.191 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.774 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. Core planetary indicators hold (no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.53 sigma <= 3.0 sigma); Keplerian duration ratio (0.31 within [0.25, 1.65]); dominant fundamental period over harmonics (alias ratio 0.77 <= 1.05) at SNR_red=16.6), despite a vetting alert on V-shaped geometry (flat-bottom fraction 0.19 < 0.25).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 1026032 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.739 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 8.46035 days
+- Transit Depth: 76738.0 +/- 182.8 ppm
+- Transit Duration: 4.47 +/- 0.11 hours
+- Detection SNR: 308.29 (Red-Noise Corrected SNR: 39.49, TLS/BLS SDE: 42.89, Pont beta: 7.81)
+- Fitted Impact Parameter b: 1.05
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.11 sigma (odd=55674 ppm, even=55314 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 92.73 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.819 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.159 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.714 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: secondary eclipse detected at 92.73 sigma (> 3.0 sigma threshold), indicating a self-luminous stellar companion; V-shaped geometry (flat-bottom fraction 0.16 < 0.25) (while consistent odd/even depths (0.11 sigma <= 3.0 sigma), Keplerian duration ratio (0.82 within [0.25, 1.65])).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 2306740 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.203 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 5.15403 days
+- Transit Depth: 201977.0 +/- 81.2 ppm
+- Transit Duration: 12.86 +/- 0.01 hours
+- Detection SNR: 3027.12 (Red-Noise Corrected SNR: 1934.31, TLS/BLS SDE: 36.63, Pont beta: 1.56)
+- Fitted Impact Parameter b: 0.00
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 9.03 sigma (odd=109189 ppm, even=199613 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.71 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 2.900 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.434 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.923 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: odd/even transit depth mismatch of 9.03 sigma (> 3.0 sigma; odd=109189 ppm vs. even=199613 ppm); Kepler's 3rd Law duration ratio 2.90 lies outside [0.25, 1.65] (while no significant secondary eclipse (0.71 sigma <= 3.0 sigma), flat-bottomed U-shaped profile (flat fraction 0.43 >= 0.25)).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 2306740 | Mission: Kepler | Candidate Index: 2
+Host Parameters: stellar_density=0.203 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 0.73307 days
+- Transit Depth: 2484.8 +/- 15.0 ppm
+- Transit Duration: 7.00 +/- 0.07 hours
+- Detection SNR: 105.47 (Red-Noise Corrected SNR: 105.47, TLS/BLS SDE: 45.16, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.00
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.83 sigma (odd=2701 ppm, even=2648 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 4.027 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.140 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.617 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: Kepler's 3rd Law duration ratio 4.03 lies outside [0.25, 1.65]; V-shaped geometry (flat-bottom fraction 0.14 < 0.25) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), consistent odd/even depths (0.83 sigma <= 3.0 sigma)).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 10468940 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=2.095 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 2.93659 days
+- Transit Depth: 387.9 +/- 30.9 ppm
+- Transit Duration: 1.41 +/- 0.12 hours
+- Detection SNR: 11.59 (Red-Noise Corrected SNR: 11.59, TLS/BLS SDE: 10.01, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.25
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.17 sigma (odd=354 ppm, even=337 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.74 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.531 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.580 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.788 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 11.6: no significant secondary eclipse (0.74 sigma <= 3.0 sigma); consistent odd/even depths (0.17 sigma <= 3.0 sigma); Keplerian duration ratio (0.53 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.58 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.79 <= 1.05), consistent with a planetary transit (388 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 10586208 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.456 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 23.58638 days
+- Transit Depth: 417.2 +/- 28.5 ppm
+- Transit Duration: 4.53 +/- 0.35 hours
+- Detection SNR: 12.99 (Red-Noise Corrected SNR: 12.99, TLS/BLS SDE: 11.41, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.77
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.95 sigma (odd=299 ppm, even=370 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.852 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.481 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.918 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 13.0: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.95 sigma <= 3.0 sigma); Keplerian duration ratio (0.85 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.48 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.92 <= 1.05), consistent with a planetary transit (417 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 5530112 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=10.746 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 9.68688 days
+- Transit Depth: 613.4 +/- 29.7 ppm
+- Transit Duration: 1.86 +/- 0.10 hours
+- Detection SNR: 18.30 (Red-Noise Corrected SNR: 18.30, TLS/BLS SDE: 15.12, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.05
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 1.36 sigma (odd=408 ppm, even=567 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.470 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.786 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.823 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 18.3: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (1.36 sigma <= 3.0 sigma); Keplerian duration ratio (0.47 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.79 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.82 <= 1.05), consistent with a planetary transit (613 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 6587002 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=1.260 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 20.74883 days
+- Transit Depth: 637.8 +/- 38.3 ppm
+- Transit Duration: 1.99 +/- 0.12 hours
+- Detection SNR: 16.51 (Red-Noise Corrected SNR: 16.51, TLS/BLS SDE: 12.79, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.66
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 1.53 sigma (odd=626 ppm, even=439 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.48 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.390 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.429 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.807 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 16.5: no significant secondary eclipse (0.48 sigma <= 3.0 sigma); consistent odd/even depths (1.53 sigma <= 3.0 sigma); Keplerian duration ratio (0.39 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.43 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.81 <= 1.05), consistent with a planetary transit (638 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 6587002 | Mission: Kepler | Candidate Index: 2
+Host Parameters: stellar_density=1.260 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 43.27428 days
+- Transit Depth: 796.4 +/- 71.8 ppm
+- Transit Duration: 3.76 +/- 0.32 hours
+- Detection SNR: 11.90 (Red-Noise Corrected SNR: 11.90, TLS/BLS SDE: 9.43, Pont beta: 1.00)
+- Fitted Impact Parameter b: 1.54
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.00 sigma (odd=871 ppm, even=0 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.573 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.679 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.563 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 11.9: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.00 sigma <= 3.0 sigma); Keplerian duration ratio (0.57 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.68 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.56 <= 1.05), consistent with a planetary transit (796 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 10480915 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=1.397 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 19.58362 days
+- Transit Depth: 472.6 +/- 35.3 ppm
+- Transit Duration: 2.00 +/- 0.20 hours
+- Detection SNR: 9.97 (Red-Noise Corrected SNR: 9.84, TLS/BLS SDE: 12.20, Pont beta: 1.01)
+- Fitted Impact Parameter b: 1.30
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.59 sigma (odd=413 ppm, even=337 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.401 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.719 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.751 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 9.8: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.59 sigma <= 3.0 sigma); Keplerian duration ratio (0.40 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.72 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.75 <= 1.05), consistent with a planetary transit (473 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 6707835 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.434 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 22.25587 days
+- Transit Depth: 586.5 +/- 22.0 ppm
+- Transit Duration: 4.27 +/- 0.22 hours
+- Detection SNR: 19.75 (Red-Noise Corrected SNR: 19.75, TLS/BLS SDE: 16.88, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.92
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.21 sigma (odd=409 ppm, even=433 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.815 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.711 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.792 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 19.8: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.21 sigma <= 3.0 sigma); Keplerian duration ratio (0.81 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.71 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.79 <= 1.05), consistent with a planetary transit (586 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 8164257 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=2.269 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 6.47542 days
+- Transit Depth: 554.2 +/- 50.1 ppm
+- Transit Duration: 2.18 +/- 0.22 hours
+- Detection SNR: 9.71 (Red-Noise Corrected SNR: 9.71, TLS/BLS SDE: 9.03, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.43
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 1.40 sigma (odd=364 ppm, even=567 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 1.20 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.629 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.736 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.878 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 9.7: no significant secondary eclipse (1.20 sigma <= 3.0 sigma); consistent odd/even depths (1.40 sigma <= 3.0 sigma); Keplerian duration ratio (0.63 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.74 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.88 <= 1.05), consistent with a planetary transit (554 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 8164257 | Mission: Kepler | Candidate Index: 2
+Host Parameters: stellar_density=2.269 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 49.47936 days
+- Transit Depth: 926.6 +/- 84.2 ppm
+- Transit Duration: 4.75 +/- 0.50 hours
+- Detection SNR: 9.47 (Red-Noise Corrected SNR: 9.47, TLS/BLS SDE: 8.84, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.72
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.14 sigma (odd=687 ppm, even=650 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.692 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.563 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.794 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 9.5: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.14 sigma <= 3.0 sigma); Keplerian duration ratio (0.69 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.56 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.79 <= 1.05), consistent with a planetary transit (927 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 10878263 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=2.470 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 7.17058 days
+- Transit Depth: 922.4 +/- 31.4 ppm
+- Transit Duration: 2.75 +/- 0.12 hours
+- Detection SNR: 26.96 (Red-Noise Corrected SNR: 23.11, TLS/BLS SDE: 10.01, Pont beta: 1.17)
+- Fitted Impact Parameter b: 0.00
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.40 sigma (odd=701 ppm, even=759 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 2.09 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.765 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.660 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.770 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 23.1: no significant secondary eclipse (2.09 sigma <= 3.0 sigma); consistent odd/even depths (0.40 sigma <= 3.0 sigma); Keplerian duration ratio (0.76 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.66 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.77 <= 1.05), consistent with a planetary transit (922 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 2987027 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=3.047 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 17.27806 days
+- Transit Depth: 10230.4 +/- 26.7 ppm
+- Transit Duration: 4.15 +/- 0.01 hours
+- Detection SNR: 288.91 (Red-Noise Corrected SNR: 288.91, TLS/BLS SDE: 15.18, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.74
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.78 sigma (odd=8828 ppm, even=8136 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.803 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.548 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.759 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 288.9: no significant secondary eclipse (0.00 sigma <= 3.0 sigma); consistent odd/even depths (0.78 sigma <= 3.0 sigma); Keplerian duration ratio (0.80 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.55 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.76 <= 1.05), consistent with a planetary transit (10230 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: KIC 8197761 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.514 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 0.90867 days
+- Transit Depth: 8803.6 +/- 32.9 ppm
+- Transit Duration: 9.73 +/- 0.36 hours
+- Detection SNR: 26.91 (Red-Noise Corrected SNR: 26.91, TLS/BLS SDE: 9.38, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.00
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.14 sigma (odd=8336 ppm, even=8467 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 5.032 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.220 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.641 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: Kepler's 3rd Law duration ratio 5.03 lies outside [0.25, 1.65]; V-shaped geometry (flat-bottom fraction 0.22 < 0.25) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), consistent odd/even depths (0.14 sigma <= 3.0 sigma)).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 7732791 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=1.731 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 1.03209 days
+- Transit Depth: 117373.8 +/- 162.3 ppm
+- Transit Duration: 2.18 +/- 0.01 hours
+- Detection SNR: 640.51 (Red-Noise Corrected SNR: 329.57, TLS/BLS SDE: 55.08, Pont beta: 1.94)
+- Fitted Impact Parameter b: 0.95
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 2.90 sigma (odd=88809 ppm, even=78178 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.779 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.172 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.750 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: V-shaped geometry (flat-bottom fraction 0.17 < 0.25) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), consistent odd/even depths (2.90 sigma <= 3.0 sigma)).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 7732791 | Mission: Kepler | Candidate Index: 2
+Host Parameters: stellar_density=1.731 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 2.05713 days
+- Transit Depth: 26148.7 +/- 16.9 ppm
+- Transit Duration: 24.69 +/- 0.21 hours
+- Detection SNR: 120.27 (Red-Noise Corrected SNR: 120.27, TLS/BLS SDE: 26.97, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.55
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.07 sigma (odd=28482 ppm, even=28572 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 9.230 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.024 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.595 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: Kepler's 3rd Law duration ratio 9.23 lies outside [0.25, 1.65]; V-shaped geometry (flat-bottom fraction 0.02 < 0.25) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), consistent odd/even depths (0.07 sigma <= 3.0 sigma)).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 3757588 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.029 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 24.09062 days
+- Transit Depth: 7038.5 +/- 66.4 ppm
+- Transit Duration: 10.41 +/- 0.16 hours
+- Detection SNR: 102.34 (Red-Noise Corrected SNR: 65.18, TLS/BLS SDE: 12.81, Pont beta: 1.57)
+- Fitted Impact Parameter b: 0.95
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.11 sigma (odd=4737 ppm, even=4802 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 11.75 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 1.790 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.273 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.765 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: secondary eclipse detected at 11.75 sigma (> 3.0 sigma threshold), indicating a self-luminous stellar companion; Kepler's 3rd Law duration ratio 1.79 lies outside [0.25, 1.65] (while consistent odd/even depths (0.11 sigma <= 3.0 sigma), flat-bottomed U-shaped profile (flat fraction 0.27 >= 0.25)).",0
+"Exoplanet Transit Vetting Assessment
+Star: KIC 7025846 | Mission: Kepler | Candidate Index: 1
+Host Parameters: stellar_density=0.237 g/cm^3 (Kepler catalog srho)
+Measured Transit Observables:
+- Orbital Period: 2.34109 days
+- Transit Depth: 299.5 +/- 13.5 ppm
+- Transit Duration: 2.58 +/- 0.14 hours
+- Detection SNR: 19.07 (Red-Noise Corrected SNR: 19.07, TLS/BLS SDE: 21.30, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.17
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.64 sigma (odd=265 ppm, even=241 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 1.052 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.233 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.721 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: V-shaped geometry (flat-bottom fraction 0.23 < 0.25) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), consistent odd/even depths (0.64 sigma <= 3.0 sigma)).",0
+"Exoplanet Transit Vetting Assessment
+Star: TIC 285048486 | Mission: TESS | Candidate Index: 1
+Host Parameters: Teff=3907 K, R_star=0.63 R_sun, stellar_density=3.464 g/cm^3
+Measured Transit Observables:
+- Orbital Period: 3.49056 days
+- Transit Depth: 5607.4 +/- 75.7 ppm
+- Transit Duration: 2.01 +/- 0.03 hours
+- Detection SNR: 58.33 (Red-Noise Corrected SNR: 58.33, TLS/BLS SDE: 11.88, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.72
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.95 sigma (odd=4461 ppm, even=4914 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.91 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.679 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.711 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.760 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","CONFIRMED PLANET. All 5 physics vetting checks pass at red-noise-corrected SNR 58.3: no significant secondary eclipse (0.91 sigma <= 3.0 sigma); consistent odd/even depths (0.95 sigma <= 3.0 sigma); Keplerian duration ratio (0.68 within [0.25, 1.65]); flat-bottomed U-shaped profile (flat fraction 0.71 >= 0.25); dominant fundamental period over harmonics (alias ratio 0.76 <= 1.05), consistent with a planetary transit (5607 ppm).",1
+"Exoplanet Transit Vetting Assessment
+Star: TIC 229384040 | Mission: TESS | Candidate Index: 1
+Host Parameters: Teff=6128 K, R_star=1.62 R_sun, stellar_density=0.384 g/cm^3
+Measured Transit Observables:
+- Orbital Period: 0.64892 days
+- Transit Depth: 385.0 +/- 14.3 ppm
+- Transit Duration: 2.24 +/- 0.10 hours
+- Detection SNR: 22.30 (Red-Noise Corrected SNR: 22.30, TLS/BLS SDE: 17.57, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.04
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 7.01 sigma (odd=517 ppm, even=204 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 1.377 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.297 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 1.118 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: odd/even transit depth mismatch of 7.01 sigma (> 3.0 sigma; odd=517 ppm vs. even=204 ppm); stronger harmonic period-alias power (alias ratio 1.12) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), Keplerian duration ratio (1.38 within [0.25, 1.65])).",0
+"Exoplanet Transit Vetting Assessment
+Star: TIC 303055194 | Mission: TESS | Candidate Index: 1
+Host Parameters: Teff=6271 K, R_star=1.95 R_sun, stellar_density=0.233 g/cm^3
+Measured Transit Observables:
+- Orbital Period: 1.76242 days
+- Transit Depth: 1014.7 +/- 43.4 ppm
+- Transit Duration: 1.44 +/- 0.07 hours
+- Detection SNR: 20.47 (Red-Noise Corrected SNR: 19.76, TLS/BLS SDE: 12.07, Pont beta: 1.04)
+- Fitted Impact Parameter b: 0.21
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.48 sigma (odd=898 ppm, even=830 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 6.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.634 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.205 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 0.889 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: secondary eclipse detected at 6.00 sigma (> 3.0 sigma threshold), indicating a self-luminous stellar companion; V-shaped geometry (flat-bottom fraction 0.21 < 0.25) (while consistent odd/even depths (0.48 sigma <= 3.0 sigma), Keplerian duration ratio (0.63 within [0.25, 1.65])).",0
+"Exoplanet Transit Vetting Assessment
+Star: TIC 303055194 | Mission: TESS | Candidate Index: 2
+Host Parameters: Teff=6271 K, R_star=1.95 R_sun, stellar_density=0.233 g/cm^3
+Measured Transit Observables:
+- Orbital Period: 0.88116 days
+- Transit Depth: 441.2 +/- 46.8 ppm
+- Transit Duration: 0.85 +/- 0.11 hours
+- Detection SNR: 7.39 (Red-Noise Corrected SNR: 7.39, TLS/BLS SDE: 7.60, Pont beta: 1.00)
+- Fitted Impact Parameter b: 0.21
+Measured Physics Vetting Metrics:
+- Odd/Even Depth Mismatch: 0.00 sigma (odd=0 ppm, even=385 ppm; gate <= 3.0 sigma)
+- Secondary Eclipse Significance: 0.00 sigma (gate <= 3.0 sigma circular / <= 4.5 sigma eccentric)
+- Duration Ratio vs. Kepler's 3rd Law: 0.471 (gate [0.25, 1.65])
+- V-vs-U Shape Flat-Bottom Fraction: 0.140 (gate >= 0.25)
+- Period-Alias Score (Max Harmonic Power Ratio P/2, 2P, 3P): 1.000 (gate <= 1.05)
+Task: Classify this signal as CONFIRMED PLANET or FALSE POSITIVE and provide a concise physical justification derived strictly from the measured vetting checks.","FALSE POSITIVE. Vetting checks flag non-planetary behavior: V-shaped geometry (flat-bottom fraction 0.14 < 0.25); stronger harmonic period-alias power (alias ratio 1.00) (while no significant secondary eclipse (0.00 sigma <= 3.0 sigma), consistent odd/even depths (0.00 sigma <= 3.0 sigma)).",0
