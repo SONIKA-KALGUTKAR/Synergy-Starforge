@@ -1454,27 +1454,31 @@
     const rhoStr = Number(star_meta?.density_g_cm3 || 1.41).toFixed(3);
     const f1 = document.getElementById("ch8-f1");
     if (f1) {
-      f1.innerHTML = cand
-        ? `δ ≈ (Rp/R★)² · ρ★ ≈ (3π / GP²) · (a/R★)³<br><span style="color:#7dd3fc;">${displayStar}: δ = ${cand.depth_ppm.toFixed(1)} ppm · ρ★ = ${rhoStr} g/cm³ · a/R★ = ${cand.a_rs.toFixed(2)}</span>`
-        : `δ ≈ (Rp/R★)² · ρ★ ≈ (3π / GP²) · (a/R★)³<br><span style="color:#94a3b8;">${displayStar}: 0 signals detected · ρ★ = ${rhoStr} g/cm³ · ${baseline.toFixed(1)} d baseline</span>`;
+      const live1 = cand
+        ? `${displayStar}: δ = ${cand.depth_ppm.toFixed(1)} ppm · ρ★ = ${rhoStr} g/cm³ · a/R★ = ${cand.a_rs.toFixed(2)}`
+        : `${displayStar}: 0 signals detected · ρ★ = ${rhoStr} g/cm³ · ${baseline.toFixed(1)} d baseline`;
+      f1.innerHTML = `<div class="math-line"><i>δ</i> ≈ <span class="mfrac"><span><i>R</i><sub>p</sub></span><span><i>R</i><sub>★</sub></span></span><sup>2</sup> &nbsp;·&nbsp; ρ<sub>★</sub> ≈ <span class="mfrac"><span>3π</span><span><i>G P</i><sup>2</sup></span></span> <span class="mfrac"><span><i>a</i></span><span><i>R</i><sub>★</sub></span></span><sup>3</sup></div><div class="math-live">${live1}</div>`;
     }
     const f2 = document.getElementById("ch8-f2");
     if (f2) {
-      f2.innerHTML = cand
-        ? `I(μ)/I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)²<br><span style="color:#7dd3fc;">${displayStar} (${teff.toFixed(0)} K · ${mission}): u₁ = ${ANAT.ch2.u1.toFixed(2)}, u₂ = ${ANAT.ch2.u2.toFixed(2)} · T₁₄ = ${cand.duration_hours.toFixed(2)} h</span>`
-        : `I(μ)/I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)²<br><span style="color:#94a3b8;">${displayStar} (${teff.toFixed(0)} K · ${mission}): u₁ = ${ANAT.ch2.u1.toFixed(2)}, u₂ = ${ANAT.ch2.u2.toFixed(2)} · 0 transits</span>`;
+      const live2 = cand
+        ? `${displayStar} (${teff.toFixed(0)} K · ${mission}): u₁ = ${ANAT.ch2.u1.toFixed(2)}, u₂ = ${ANAT.ch2.u2.toFixed(2)} · T₁₄ = ${cand.duration_hours.toFixed(2)} h`
+        : `${displayStar} (${teff.toFixed(0)} K · ${mission}): u₁ = ${ANAT.ch2.u1.toFixed(2)}, u₂ = ${ANAT.ch2.u2.toFixed(2)} · 0 transits`;
+      f2.innerHTML = `<div class="math-line"><span class="mfrac"><span><i>I</i>(μ)</span><span><i>I</i>(1)</span></span> = 1 − <i>u</i><sub>1</sub>(1 − μ) − <i>u</i><sub>2</sub>(1 − μ)<sup>2</sup></div><div class="math-live">${live2}</div>`;
     }
     const f3 = document.getElementById("ch8-f3");
     if (f3) {
-      f3.innerHTML = cand
-        ? `β = σ_obs(N) / (σ₁ / √N) · σ_depth,red = β · σ_depth,white<br><span style="color:#7dd3fc;">${displayStar}: β = ${starBeta.toFixed(2)}× · σ_w ≈ ${swEst} ppm · σ_depth = ±${cand.depth_ppm_err.toFixed(1)} ppm</span>`
-        : `β = σ_obs(N) / (σ₁ / √N) · σ_depth,red = β · σ_depth,white<br><span style="color:#94a3b8;">${displayStar}: β = ${starBeta.toFixed(2)}× · σ_w ≈ ${swEst} ppm · ${Number(star_data?.n_points || 0).toLocaleString()} cadences</span>`;
+      const live3 = cand
+        ? `${displayStar}: β = ${starBeta.toFixed(2)}× · σ_w ≈ ${swEst} ppm · σ_depth = ±${cand.depth_ppm_err.toFixed(1)} ppm`
+        : `${displayStar}: β = ${starBeta.toFixed(2)}× · σ_w ≈ ${swEst} ppm · ${Number(star_data?.n_points || 0).toLocaleString()} cadences`;
+      f3.innerHTML = `<div class="math-line">β = <span class="mfrac"><span>σ<sub>obs</sub>(<i>N</i>)</span><span>σ<sub>1</sub> / <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body"><i>N</i></span></span></span></span> &nbsp;·&nbsp; σ<sub>depth,red</sub> = β · σ<sub>depth,white</sub></div><div class="math-live">${live3}</div>`;
     }
     const f4 = document.getElementById("ch8-f4");
     if (f4) {
-      f4.innerHTML = cand
-        ? `T_c(E) = T₀ + E·P · σ_C(E) = √(σ_T₀² + (E·σ_P)²)<br><span style="color:#7dd3fc;">${displayStar}: T₀ = ${cand.t0.toFixed(4)} d · P = ${cand.period.toFixed(5)} d · ${cand.ml.final_verdict} (${cand.ml.calibrated_score.toFixed(0)}/100)</span>`
-        : `T_c(E) = T₀ + E·P · σ_C(E) = √(σ_T₀² + (E·σ_P)²)<br><span style="color:#94a3b8;">${displayStar}: No ephemeris · 0/0 candidates · ${mission} (${baseline.toFixed(1)} d)</span>`;
+      const live4 = cand
+        ? `${displayStar}: T₀ = ${cand.t0.toFixed(4)} d · P = ${cand.period.toFixed(5)} d · ${cand.ml.final_verdict} (${cand.ml.calibrated_score.toFixed(0)}/100)`
+        : `${displayStar}: No ephemeris · 0/0 candidates · ${mission} (${baseline.toFixed(1)} d)`;
+      f4.innerHTML = `<div class="math-line"><i>T</i><sub>c</sub>(<i>E</i>) = <i>T</i><sub>0</sub> + <i>E</i>·<i>P</i> &nbsp;·&nbsp; σ<sub>C</sub>(<i>E</i>) = <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body">σ<sub><i>T</i>0</sub><sup>2</sup> + (<i>E</i>·σ<sub><i>P</i></sub>)<sup>2</sup></span></span></div><div class="math-live">${live4}</div>`;
     }
 
     if (typeof window._updateCh6Panels === "function") window._updateCh6Panels();
@@ -2282,7 +2286,10 @@
     const { star_key, star_meta, star_data, blind_meta } = APP.starResp;
     const cands = star_data.candidates || [];
 
-    document.getElementById("wb-star-meta").textContent = `${star_meta.catalog_id || star_key} · ${star_meta.spectral_class}`;
+    const teff = Number(star_meta.teff_k || 5778).toFixed(0);
+    const rStar = Number(star_meta.r_star_solar || 1.0).toFixed(2);
+    const rho = Number(star_meta.rho_g_cm3 || 1.41).toFixed(2);
+    document.getElementById("wb-star-meta").textContent = `${star_meta.catalog_id || star_key} · ${star_meta.spectral_class || "G-type"} · Teff ${teff} K · ${rStar} R☉ · ρ★ ${rho} g/cm³`;
     document.getElementById("wb-star-title").textContent = star_data.label || star_key;
 
     const revBtn = document.getElementById("wb-blind-reveal-btn");
@@ -2301,33 +2308,33 @@
     const mp = APP.starResp.mission_profile || {};
     const mBanner = document.getElementById("wb-mission-banner");
     if (mBanner) {
-      const mBadge = mp.insufficient_evidence
-        ? `<span class="verdict-pill verdict-insuff" style="padding:3px 10px;font-size:10.5px;">INSUFFICIENT EVIDENCE</span>`
-        : `<span class="verdict-pill verdict-planet" style="padding:3px 10px;font-size:10.5px;">${mp.mission || "Kepler"} · SUFFICIENT BASELINE</span>`;
-      mBanner.innerHTML = `<div><strong style="color:#38bdf8;">Mission Profile:</strong> ${mp.mission || "Kepler"} (${mp.cadence_desc || "29.4 min"}) · Baseline <strong>${mp.baseline_days ?? "—"} d</strong> &nbsp;|&nbsp; <span style="color:#94a3b8;">${mp.note || ""}</span></div>${mBadge}`;
+      if (mp.insufficient_evidence) {
+        mBanner.style.display = "flex";
+        mBanner.innerHTML = `<div><strong style="color:#38bdf8;">Short Baseline Warning:</strong> ${mp.mission || "TESS"} (${mp.baseline_days ?? "—"} d) — ${mp.note || "Multi-sector stitching recommended."}</div><span class="verdict-pill verdict-insuff">INSUFFICIENT EVIDENCE</span>`;
+      } else {
+        mBanner.style.display = "none";
+        mBanner.innerHTML = "";
+      }
     }
 
     const dossier = document.getElementById("wb-star-dossier");
     if (dossier) {
-      const teff = Number(star_meta.teff_k || 5778).toFixed(0);
-      const rStar = Number(star_meta.r_star_solar || 1.0).toFixed(2);
-      const rho = Number(star_meta.rho_g_cm3 || 1.41).toFixed(2);
-      const candPills = cands.map((c, i) => {
-        const activeCls = i === APP.selectedCandIdx ? "active" : "";
-        const dot = c.ml.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (c.ml.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b");
-        return `<button class="btn-pill ${activeCls}" data-wb-pill="${i}" style="font-size:11px;padding:5px 11px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dot};margin-right:6px;"></span>#${c.candidate_index} · P=${c.period.toFixed(3)} d</button>`;
-      }).join("") || `<span style="color:#94a3b8;font-size:11.5px;">0 detected periodic signals</span>`;
-      dossier.innerHTML = `
-        <div style="font-size:12px;color:#cbd5e1;font-family:var(--font-mono);">
-          <strong style="color:#38bdf8;">HOST STAR:</strong> ${star_meta.spectral_class || "G-type"} · Teff=${teff} K · R★=${rStar} R☉ · ρ★=${rho} g/cm³
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${candPills}</div>
-      `;
-      dossier.querySelectorAll("[data-wb-pill]").forEach(b => b.addEventListener("click", () => {
-        APP.selectedCandIdx = Number(b.dataset.wbPill);
-        document.getElementById("wb-cand-select").value = String(APP.selectedCandIdx);
-        renderWorkbench();
-      }));
+      if (cands.length > 1) {
+        dossier.style.display = "flex";
+        dossier.innerHTML = cands.map((c, i) => {
+          const activeCls = i === APP.selectedCandIdx ? "active" : "";
+          const dot = c.ml.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (c.ml.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b");
+          return `<button class="btn-pill ${activeCls}" data-wb-pill="${i}" style="font-size:13px;padding:7px 14px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dot};margin-right:8px;"></span>Signal #${c.candidate_index} · P = ${c.period.toFixed(3)} d</button>`;
+        }).join("");
+        dossier.querySelectorAll("[data-wb-pill]").forEach(b => b.addEventListener("click", () => {
+          APP.selectedCandIdx = Number(b.dataset.wbPill);
+          document.getElementById("wb-cand-select").value = String(APP.selectedCandIdx);
+          renderWorkbench();
+        }));
+      } else {
+        dossier.style.display = "none";
+        dossier.innerHTML = "";
+      }
     }
 
     document.getElementById("wb-kpis").innerHTML = `

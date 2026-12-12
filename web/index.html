@@ -4,7 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
-  <link rel="stylesheet" href="/styles.css?v=19" />
+  <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="/styles.css?v=22" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -449,12 +450,18 @@
             <div class="anat-note">
               <h4>1. Depth &amp; Transit Chord</h4>
               <p>Opaque disc area sets depth; Pythagorean chord across star sets <code>T₁₄</code>.</p>
-              <div class="anat-formula">δ ≈ (Rp / R★)² &nbsp;|&nbsp; T₁₄ ≈ (P / π) arcsin( √((1 + k)² − b²) / (a / R★) )</div>
+              <div class="anat-formula">
+                <div class="math-line"><i>δ</i> &nbsp;≈&nbsp; <span class="mfrac"><span><i>R</i><sub>p</sub></span><span><i>R</i><sub>★</sub></span></span><sup>2</sup> &nbsp;=&nbsp; <i>k</i><sup>2</sup></div>
+                <div class="math-line"><i>T</i><sub>14</sub> &nbsp;≈&nbsp; <span class="mfrac"><span><i>P</i></span><span>π</span></span> <span class="mfrac"><span><i>R</i><sub>★</sub></span><span><i>a</i></span></span> <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body">(1 + <i>k</i>)<sup>2</sup> − <i>b</i><sup>2</sup></span></span></div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. Grazing V-Shapes</h4>
               <p>When <code>b &gt; 1 − k</code>, no flat bottom forms—turning the dip V-shaped.</p>
-              <div class="anat-formula">T₂₃ ≈ (P / π) arcsin( √((1 − k)² − b²) / (a / R★) ) &nbsp;|&nbsp; Grazing if b &gt; 1 − k</div>
+              <div class="anat-formula">
+                <div class="math-line"><i>T</i><sub>23</sub> &nbsp;≈&nbsp; <span class="mfrac"><span><i>P</i></span><span>π</span></span> <span class="mfrac"><span><i>R</i><sub>★</sub></span><span><i>a</i></span></span> <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body">(1 − <i>k</i>)<sup>2</sup> − <i>b</i><sup>2</sup></span></span></div>
+                <div class="math-live">Grazing V-shape when b &gt; 1 − k</div>
+              </div>
             </div>
           </div>
 
@@ -515,12 +522,17 @@
             <div class="anat-note">
               <h4>1. Quadratic Intensity I(μ)</h4>
               <p>Intensity peaks at disc centre (<code>μ=1</code>), making central transits deeper than <code>k²</code>.</p>
-              <div class="anat-formula">I(μ) / I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)², &nbsp; μ = √(1 − (r/R★)²)</div>
+              <div class="anat-formula">
+                <div class="math-line"><span class="mfrac"><span><i>I</i>(μ)</span><span><i>I</i>(1)</span></span> &nbsp;=&nbsp; 1 − <i>u</i><sub>1</sub>(1 − μ) − <i>u</i><sub>2</sub>(1 − μ)<sup>2</sup></div>
+                <div class="math-line">μ &nbsp;=&nbsp; <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body">1 − (<i>r</i> / <i>R</i><sub>★</sub>)<sup>2</sup></span></span></div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. Filter Bandpass Effect</h4>
               <p>Blue filters curve the bottom strongly; near-IR flattens it while <code>T₀</code> stays invariant.</p>
-              <div class="anat-formula">Blue (g'): deeper curved floor &nbsp;vs.&nbsp; Near-IR (z'): flatter box-like floor</div>
+              <div class="anat-formula">
+                <div class="math-line">Blue (<i>g</i>'): deeper curved floor &nbsp;vs.&nbsp; Near-IR (<i>z</i>'): flatter floor</div>
+              </div>
             </div>
           </div>
 
@@ -572,12 +584,17 @@
             <div class="anat-note">
               <h4>1. Enclosed Flux vs. Sky Noise</h4>
               <p>SNR peaks near <code>r_ap ≈ 1.4–1.6 × FWHM</code> before sky noise dominates.</p>
-              <div class="anat-formula">η(r) = 1 − exp( −r² / (2 σ_see²) ) &nbsp;|&nbsp; SNR(r) ∝ (F★ · η(r)) / √(F★ · η(r) + π r² · S_sky)</div>
+              <div class="anat-formula">
+                <div class="math-line">η(<i>r</i>) &nbsp;=&nbsp; 1 − exp(<span class="mfrac"><span>−<i>r</i><sup>2</sup></span><span>2σ<sub>see</sub><sup>2</sup></span></span>)</div>
+                <div class="math-line">SNR(<i>r</i>) &nbsp;∝&nbsp; <span class="mfrac"><span><i>F</i><sub>★</sub> · η(<i>r</i>)</span><span><span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body"><i>F</i><sub>★</sub> · η(<i>r</i>) + π <i>r</i><sup>2</sup> <i>S</i><sub>sky</sub></span></span></span></span></div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. Fixed vs. Adaptive Aperture</h4>
               <p>Scaling <code>r_ap = 1.5 × FWHM(t)</code> prevents fake seeing-driven dips.</p>
-              <div class="anat-formula">Fixed r_ap: η drops when seeing worsens &nbsp;|&nbsp; Adaptive r_ap = k·FWHM: η = const</div>
+              <div class="anat-formula">
+                <div class="math-line">Fixed <i>r</i><sub>ap</sub>: η drops with seeing &nbsp;|&nbsp; Adaptive <i>r</i><sub>ap</sub> = <i>k</i>·FWHM: η = const</div>
+              </div>
             </div>
           </div>
 
@@ -625,12 +642,16 @@
             <div class="anat-note">
               <h4>1. Ensemble Ratio</h4>
               <p>Dividing target flux by stable reference stars cancels shared extinction.</p>
-              <div class="anat-formula">F_diff(t) = T(t) / ∑ Cⱼ(t) &nbsp;|&nbsp; σ_comp scales as 1 / √N_comp</div>
+              <div class="anat-formula">
+                <div class="math-line"><i>F</i><sub>diff</sub>(<i>t</i>) &nbsp;=&nbsp; <span class="mfrac"><span><i>T</i>(<i>t</i>)</span><span>∑ <i>C</i><sub>j</sub>(<i>t</i>)</span></span> &nbsp;·&nbsp; σ<sub>comp</sub> &nbsp;∝&nbsp; <span class="mfrac"><span>1</span><span><span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body"><i>N</i><sub>comp</sub></span></span></span></span></div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. Masked Biweight Cleaning</h4>
               <p>Naive medians erode transits; KYBER masks dips first before fitting trends.</p>
-              <div class="anat-formula">Naive median: crushes dip depth &nbsp;vs.&nbsp; KYBER masked biweight: ≥ 96% depth kept</div>
+              <div class="anat-formula">
+                <div class="math-line">Naive median: erodes depth &nbsp;vs.&nbsp; Masked biweight: ≥ 96% depth preserved</div>
+              </div>
             </div>
           </div>
 
@@ -677,12 +698,16 @@
             <div class="anat-note">
               <h4>1. 1/√N vs. Red Noise Floor</h4>
               <p>Correlated systematics flatten the Allan deviation curve above ideal white noise.</p>
-              <div class="anat-formula">σ_white(N) = σ₁ / √N &nbsp;|&nbsp; σ_obs²(N) = σ_w² / N + σ_r²</div>
+              <div class="anat-formula">
+                <div class="math-line">σ<sub>white</sub>(<i>N</i>) &nbsp;=&nbsp; <span class="mfrac"><span>σ<sub>1</sub></span><span><span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body"><i>N</i></span></span></span></span> &nbsp;·&nbsp; σ<sub>obs</sub><sup>2</sup>(<i>N</i>) &nbsp;=&nbsp; <span class="mfrac"><span>σ<sub>w</sub><sup>2</sup></span><span><i>N</i></span></span> + σ<sub>r</sub><sup>2</sup></div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. Pont β Error Inflation</h4>
               <p>KYBER inflates depth, timing, and SNR errors by <code>β ≥ 1</code>.</p>
-              <div class="anat-formula">β = σ_obs(N_dur) / (σ₁ / √N_dur) &nbsp;|&nbsp; SNR_corrected = SNR_white / β</div>
+              <div class="anat-formula">
+                <div class="math-line">β &nbsp;=&nbsp; <span class="mfrac"><span>σ<sub>obs</sub>(<i>N</i><sub>dur</sub>)</span><span>σ<sub>1</sub> / <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body"><i>N</i><sub>dur</sub></span></span></span></span> &nbsp;·&nbsp; SNR<sub>red</sub> &nbsp;=&nbsp; <span class="mfrac"><span>SNR<sub>white</sub></span><span>β</span></span></div>
+              </div>
             </div>
           </div>
 
@@ -727,12 +752,17 @@
             <div class="anat-note">
               <h4>1. Posteriors &amp; Egress Gaps</h4>
               <p>Missing egress lets <code>T₀</code> slide along the gap, inflating 16th–84th percentile errors.</p>
-              <div class="anat-formula">Posterior: T₀ = median ± (P₈₄ − P₁₆) / 2 &nbsp;|&nbsp; Egress gap ⇒ σ_T₀ × 3–5</div>
+              <div class="anat-formula">
+                <div class="math-line"><i>T</i><sub>0</sub> &nbsp;=&nbsp; median ± <span class="mfrac"><span><i>P</i><sub>84</sub> − <i>P</i><sub>16</sub></span><span>2</span></span></div>
+                <div class="math-live">Egress gap inflates σ(T₀) by 3–5×</div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. 5 Physics Gates + AI</h4>
               <p>Odd/Even, Secondary Eclipse, Duration, V-Shape, and Alias fused with 1D-CNN + XGBoost.</p>
-              <div class="anat-formula">5 Physics Gates + 201-bin 1D-CNN Grad-CAM → Calibrated Score (0–100)</div>
+              <div class="anat-formula">
+                <div class="math-line">5 Physics Gates + 1D-CNN Grad-CAM → Score (0–100)</div>
+              </div>
             </div>
           </div>
 
@@ -776,12 +806,17 @@
             <div class="anat-note">
               <h4>1. Expanding Prediction Cone</h4>
               <p>Tiny <code>σ_P</code> uncertainty grows linearly across future orbital epochs <code>E</code>.</p>
-              <div class="anat-formula">O − C = T_obs(E) − (T₀ + E·P) &nbsp;|&nbsp; σ_C(E) = √( σ_T₀² + (E · σ_P)² )</div>
+              <div class="anat-formula">
+                <div class="math-line"><i>O</i> − <i>C</i> &nbsp;=&nbsp; <i>T</i><sub>obs</sub>(<i>E</i>) − (<i>T</i><sub>0</sub> + <i>E</i> · <i>P</i>)</div>
+                <div class="math-line">σ<sub>C</sub>(<i>E</i>) &nbsp;=&nbsp; <span class="msqrt"><span class="msqrt-sym">√</span><span class="msqrt-body">σ<sub><i>T</i>0</sub><sup>2</sup> + (<i>E</i> · σ<sub><i>P</i></sub>)<sup>2</sup></span></span></div>
+              </div>
             </div>
             <div class="anat-note">
               <h4>2. Slopes vs. TTV Waves</h4>
               <p>Straight tilt means ΔP error; sinusoidal oscillation indicates an unseen companion.</p>
-              <div class="anat-formula">Slope ≠ 0 ⇒ ΔP error &nbsp;|&nbsp; Sinusoidal O−C ⇒ Multi-planet TTV perturbation</div>
+              <div class="anat-formula">
+                <div class="math-line">Linear tilt ⇒ Δ<i>P</i> error &nbsp;|&nbsp; Sinusoidal O−C ⇒ Multi-planet TTVs</div>
+              </div>
             </div>
           </div>
 
@@ -876,9 +911,9 @@
         <div class="glass-panel wb-toolbar">
           <div>
             <div class="chapter-k" id="wb-star-meta">TARGET TELEMETRY</div>
-            <h3 style="margin:2px 0 0 0;" id="wb-star-title">Kepler-10</h3>
+            <h3 style="margin:6px 0 0 0; font-size:24px;" id="wb-star-title">Kepler-10</h3>
           </div>
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
             <select id="wb-cand-select" class="glass-select"></select>
             <button class="btn-pill" id="wb-rerun-btn">↻ Re-run Live Pipeline</button>
             <label class="btn-pill" style="cursor:pointer;">
@@ -889,9 +924,9 @@
           </div>
         </div>
 
-        <div id="wb-blind-box" class="glass-panel" style="display:none; padding:12px 16px; margin-bottom:14px;"></div>
-        <div id="wb-mission-banner" class="glass-panel" style="padding:10px 16px; margin-bottom:14px; font-size:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"></div>
-        <div id="wb-star-dossier" class="glass-panel" style="padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;"></div>
+        <div id="wb-blind-box" class="glass-panel" style="display:none; padding:14px 20px; margin-bottom:18px; font-size:14.5px;"></div>
+        <div id="wb-mission-banner" class="glass-panel" style="display:none; padding:14px 20px; margin-bottom:18px; font-size:14px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;"></div>
+        <div id="wb-star-dossier" style="display:none; margin-bottom:18px; gap:10px; align-items:center; flex-wrap:wrap;"></div>
 
         <div class="kpi-strip-4" id="wb-kpis"></div>
 
@@ -1115,6 +1150,6 @@
   </section>
   </div>
 
-  <script src="/app.js?v=20" defer></script>
+  <script src="/app.js?v=22" defer></script>
 </body>
 </html>
