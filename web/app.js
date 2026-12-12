@@ -54,6 +54,8 @@
     document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
     document.getElementById(`view-${viewName}`).classList.add("active");
     document.querySelectorAll(".top-navbar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+    const navEl = document.querySelector(".top-navbar");
+    if (navEl) navEl.classList.remove("nav-hidden");
     if (viewName === "analysis") {
       await ensurePlotly();
       if (APP.subView === "workbench") renderWorkbench();
@@ -2226,6 +2228,30 @@
         const vid = facade.dataset.ytId || "Q4KjvPIbgMI";
         facade.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0" title="NASA's New Planet Hunter: TESS" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
       }, { once: true });
+    }
+
+    // Hide top navbar when scrolling down; show when scrolling up or near top
+    const navbarEl = document.querySelector(".top-navbar");
+    if (navbarEl) {
+      let lastScrollY = window.scrollY || 0;
+      let scrollTicking = false;
+      window.addEventListener("scroll", () => {
+        if (scrollTicking) return;
+        scrollTicking = true;
+        requestAnimationFrame(() => {
+          const curY = window.scrollY || 0;
+          const delta = curY - lastScrollY;
+          if (curY <= 48) {
+            navbarEl.classList.remove("nav-hidden");
+          } else if (delta > 8) {
+            navbarEl.classList.add("nav-hidden");
+          } else if (delta < -8) {
+            navbarEl.classList.remove("nav-hidden");
+          }
+          lastScrollY = curY;
+          scrollTicking = false;
+        });
+      }, { passive: true });
     }
 
     const starsRes = await fetch("/api/stars");
