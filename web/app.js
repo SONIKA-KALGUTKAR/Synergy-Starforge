@@ -7,6 +7,7 @@
     subView: "workbench",
     starKey: "Kepler-10",
     starSlug: "kepler-10",
+    starChosen: false,
     starList: [],
     starResp: null,
     archiveSnapshot: null,
@@ -160,8 +161,10 @@
     if (homeEl) homeEl.classList.toggle("active", viewName === "desktop");
     if (starEl) {
       starEl.classList.toggle("active", viewName === "star");
-      starEl.href = `#/star/${slug}`;
-      starEl.title = `Star system overview, table, and archive plots for ${displayStar}`;
+      starEl.href = APP.starChosen ? `#/star/${slug}` : "#/star";
+      starEl.title = APP.starChosen
+        ? `Star system overview, table, and archive plots for ${displayStar}`
+        : "Select an exoplanet star system to inspect";
     }
     if (anatEl) anatEl.classList.toggle("active", viewName === "anatomy");
     if (analEl) {
@@ -290,6 +293,159 @@
     }
   }
 
+  function showStarPicker() {
+    const miss = document.getElementById("star-missing-box");
+    const body = document.getElementById("star-page-body");
+    if (miss) {
+      const allStars = APP.starList || [];
+      const nKepler = allStars.filter(s => (s.mission || "Kepler") === "Kepler").length;
+      const nTess = allStars.filter(s => s.mission === "TESS").length;
+      const nWithSig = allStars.filter(s => (s.signal_count ?? 0) > 0).length;
+      const totalSig = allStars.reduce((acc, s) => acc + Number(s.signal_count ?? 0), 0);
+      const nCore = allStars.filter(s => s.group === "Core Benchmark").length;
+      const nBlind = allStars.filter(s => s.group === "Unseen Blind Pool").length;
+
+      const featured = [
+        {
+          key: "Kepler-10", slug: "kepler-10",
+          tag: "CONFIRMED SUPER-EARTH · KIC 11904151",
+          title: "Kepler-10 System",
+          desc: "Ultra-short-period rocky world (0.84 d, 176 ppm) plus multi-candidate Kepler photometry.",
+          badge: "3 SIGNALS · KEPLER", accent: "#10b981",
+          img: "/assets/news/kepler-10b.jpg",
+          grad: "radial-gradient(circle at 72% 32%, rgba(251,146,60,0.38), rgba(16,185,129,0.12) 52%, rgba(10,14,22,0.92))",
+        },
+        {
+          key: "Kepler-90", slug: "kepler-90",
+          tag: "MULTI-PLANET SYSTEM · KIC 11442793",
+          title: "Kepler-90 System",
+          desc: "Compact multi-planet architecture uncovered by iterative transit masking.",
+          badge: "3 SIGNALS · KEPLER", accent: "#38bdf8",
+          img: "/assets/news/kepler-90.jpg",
+          grad: "radial-gradient(circle at 68% 36%, rgba(56,189,248,0.38), rgba(99,102,241,0.16) 54%, rgba(10,14,22,0.92))",
+        },
+        {
+          key: "TOI-700", slug: "toi-700",
+          tag: "M-DWARF HOST · TIC 150428135",
+          title: "TOI-700 System",
+          desc: "Cool M-dwarf host observed across TESS cadence (0.42 R☉, 3482 K).",
+          badge: "1 SIGNAL · TESS", accent: "#818cf8",
+          img: "/assets/news/toi-700.jpg",
+          grad: "radial-gradient(circle at 70% 35%, rgba(248,113,113,0.35), rgba(56,189,248,0.14) 54%, rgba(10,14,22,0.92))",
+        },
+        {
+          key: "EB-Impostor-1", slug: "eb-impostor-1",
+          tag: "FALSE POSITIVE LAB · KOI K06252.01",
+          title: "EB-Impostor-1 Binary",
+          desc: "76,738 ppm eclipsing binary flagged by secondary eclipse and V-shape geometry gates.",
+          badge: "1 SIGNAL · BINARY FP", accent: "#ef4444",
+          img: "/assets/news/eb-impostor.jpg",
+          grad: "radial-gradient(circle at 70% 34%, rgba(239,68,68,0.38), rgba(245,158,11,0.14) 54%, rgba(10,14,22,0.92))",
+        },
+      ];
+
+      let activeFilter = "all";
+      const renderTable = (q = "") => {
+        const qNorm = normSearchStr(q);
+        const rows = allStars.filter(s => {
+          if (activeFilter === "kepler" && (s.mission || "Kepler") !== "Kepler") return false;
+          if (activeFilter === "tess" && s.mission !== "TESS") return false;
+          if (activeFilter === "signals" && (s.signal_count ?? 0) <= 0) return false;
+          if (activeFilter === "blind" && !s.is_unseen) return false;
+          if (!qNorm) return true;
+          const hay = normSearchStr([s.short_label, s.key, s.catalog_id, s.mission, s.group, ...(s.aliases || [])].join(" "));
+          return hay.includes(qNorm);
+        });
+        const tbody = document.getElementById("star-catalog-tbody");
+        if (!tbody) return;
+        tbody.innerHTML = rows.map(s => {
+          const sigN = s.signal_count ?? 0;
+          const idTxt = s.kepid ? `KIC ${s.kepid}` : (s.tic_id ? `TIC ${s.tic_id}` : (s.catalog_id || "—"));
+          return `<tr style="cursor:pointer;" data-open-slug="${s.slug}">
+            <td><strong>${s.key}</strong><div style="font-size:11px;color:#94a3b8;">${s.short_label}</div></td>
+            <td><span class="search-mission-badge${s.mission === "TESS" ? " tess" : ""}">${s.mission || "Kepler"}</span></td>
+            <td style="font-family:var(--font-mono);font-size:11.5px;">${idTxt}</td>
+            <td style="font-size:12px;color:#94a3b8;">${s.group || "Survey"}</td>
+            <td><span class="search-sig-badge">${sigN} ${sigN === 1 ? "signal" : "signals"}</span></td>
+            <td><a class="btn-pill" href="#/star/${s.slug}" style="text-decoration:none;padding:4px 12px;font-size:11px;">Open System →</a></td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:18px;">No stars match this filter.</td></tr>`;
+        tbody.querySelectorAll("tr[data-open-slug]").forEach(tr => {
+          tr.addEventListener("click", (e) => {
+            if (e.target.closest("a")) return;
+            navigateTo(`#/star/${tr.dataset.openSlug}`);
+          });
+        });
+      };
+
+      miss.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+          <div>
+            <div class="chapter-k">HOST STAR CATALOG · KEPLER &amp; TESS</div>
+            <h1 style="margin:4px 0 6px;font-size:26px;">Exoplanet Host Star Directory</h1>
+            <p style="color:var(--text-sec);margin:0;font-size:13px;">Select a featured benchmark or filter the survey archive below to inspect its 3D orbital system, photometry, and vetting dossier.</p>
+          </div>
+        </div>
+
+        <div class="kpi-strip-4" style="margin-bottom:18px;">
+          <div class="glass-panel kpi-box"><div class="kpi-k">Host Stars Cached</div><div class="kpi-v">${allStars.length}</div><div class="kpi-s">Kepler &amp; TESS archive</div></div>
+          <div class="glass-panel kpi-box"><div class="kpi-k">Mission Coverage</div><div class="kpi-v">${nKepler} / ${nTess}</div><div class="kpi-s">Kepler / TESS targets</div></div>
+          <div class="glass-panel kpi-box"><div class="kpi-k">Detected Signals</div><div class="kpi-v">${totalSig}</div><div class="kpi-s">Across ${nWithSig} star systems</div></div>
+          <div class="glass-panel kpi-box"><div class="kpi-k">Benchmark &amp; Blind</div><div class="kpi-v">${nCore} / ${nBlind}</div><div class="kpi-s">Core &amp; unseen validation</div></div>
+        </div>
+
+        <div class="news-grid" style="margin-bottom:20px;">
+          ${featured.map(f => `
+            <div class="glass-panel news-card" style="background:${f.grad};">
+              <div>
+                <div class="news-media"><img src="${f.img}" alt="${f.title}" loading="lazy" /></div>
+                <div class="news-tag">${f.tag}</div>
+                <div class="news-title">${f.title}</div>
+                <div class="news-desc">${f.desc}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="font-size:10px;font-family:var(--font-mono);color:${f.accent};font-weight:700;">${f.badge}</span>
+                <a class="btn-pill" href="#/star/${f.slug}" style="text-decoration:none;">Inspect →</a>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+
+        <div class="glass-panel" style="padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" id="star-cat-filters">
+              <button type="button" class="btn-pill active" data-cat-filter="all">All (${allStars.length})</button>
+              <button type="button" class="btn-pill" data-cat-filter="kepler">Kepler (${nKepler})</button>
+              <button type="button" class="btn-pill" data-cat-filter="tess">TESS (${nTess})</button>
+              <button type="button" class="btn-pill" data-cat-filter="signals">With Signals (${nWithSig})</button>
+              <button type="button" class="btn-pill" data-cat-filter="blind">Blind Pool (${nBlind})</button>
+            </div>
+            <input type="search" id="star-picker-filter" class="glass-search" placeholder="Filter by star, KIC, TIC, or KOI..." style="max-width:300px;" />
+          </div>
+          <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
+            <table class="kyber-table">
+              <thead>
+                <tr><th>Star System</th><th>Mission</th><th>Catalog / ID</th><th>Group</th><th>Signals</th><th>Action</th></tr>
+              </thead>
+              <tbody id="star-catalog-tbody"></tbody>
+            </table>
+          </div>
+        </div>`;
+      miss.style.display = "block";
+      renderTable("");
+      const inp = document.getElementById("star-picker-filter");
+      inp?.addEventListener("input", e => renderTable(e.target.value));
+      miss.querySelectorAll("[data-cat-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.dataset.catFilter;
+          miss.querySelectorAll("[data-cat-filter]").forEach(b => b.classList.toggle("active", b === btn));
+          renderTable(inp?.value || "");
+        });
+      });
+    }
+    if (body) body.style.display = "none";
+  }
+
   function showStarMissingFallback(rawSlug) {
     const miss = document.getElementById("star-missing-box");
     const body = document.getElementById("star-page-body");
@@ -331,6 +487,18 @@
         window.location.hash = `#/star/${curSlug}/analysis`;
         return;
       }
+      if (parts[0] === "star" && !parts[1]) {
+        APP.view = "star";
+        D3D.heroInView = false;
+        D3D.state.tourActive = false;
+        document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+        document.getElementById("view-star")?.classList.add("active");
+        document.querySelector(".top-navbar")?.classList.remove("nav-hidden");
+        showStarPicker();
+        updateNavbarCrumb("star", "Select a Star");
+        window.scrollTo({ top: 0, behavior: "auto" });
+        return;
+      }
       if (parts[0] === "star" && parts[1]) {
         const slugArg = decodeURIComponent(parts[1]);
         const isAnalysis = parts[2] === "analysis";
@@ -346,6 +514,7 @@
           updateNavbarCrumb("star", "Not Found");
           return;
         }
+        APP.starChosen = true;
         const miss = document.getElementById("star-missing-box");
         const body = document.getElementById("star-page-body");
         if (miss) miss.style.display = "none";
