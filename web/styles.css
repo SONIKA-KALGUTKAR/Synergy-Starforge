@@ -539,6 +539,7 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
 .verdict-planet { background: rgba(16, 185, 129, 0.18); border: 1px solid #10b981; color: #6ee7b7; }
 .verdict-review { background: rgba(245, 158, 11, 0.18); border: 1px solid #f59e0b; color: #fcd34d; }
 .verdict-fp { background: rgba(239, 68, 68, 0.18); border: 1px solid #ef4444; color: #fca5a5; }
+.verdict-insuff { background: rgba(56, 189, 248, 0.16); border: 1px solid #38bdf8; color: #bae6fd; }
 
 .gate-card {
   background: rgba(255, 255, 255, 0.03); border-radius: 11px; padding: 10px 12px; margin-bottom: 8px;

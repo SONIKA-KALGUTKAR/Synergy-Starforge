@@ -16,12 +16,14 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from kyber.ingest import CACHE_DIR, DATA_DIR
 from kyber.orbital3d import compute_physical_properties, resolve_star_metadata
+from kyber.stress import run_stress_scenario
 from kyber.triage import compute_nasa_agreement, resolve_nasa_disposition
 
 DEMO_RESULTS_PATH = CACHE_DIR / "demo_results.json"
 TRIAGE_CACHE_PATH = CACHE_DIR / "triage_cache.json"
 BENCHMARKS_PATH = DATA_DIR / "benchmarks.json"
 OUT_PATH = PROJECT_ROOT / "web" / "public" / "data" / "systems.json"
+STRESS_OUT_PATH = PROJECT_ROOT / "web" / "public" / "data" / "stress_lab.json"
 
 OFFICIAL_PLANET_NAMES = {
     "Kepler-10": [
@@ -219,6 +221,23 @@ def main() -> None:
     OUT_PATH.write_text(json.dumps({"systems": systems, "count": len(systems)}, separators=(",", ":")), encoding="utf-8")
     size_mb = OUT_PATH.stat().st_size / (1024 * 1024)
     print(f"Exported {len(systems)} stars to {OUT_PATH} ({size_mb:.2f} MB)")
+
+    stress_presets = [
+        ("clean_neptune", "Clean Neptune Baseline (1,500 ppm)", {"base_star": "synthetic_quiet", "depth_ppm": 1500.0, "period": 5.5, "impact_b": 0.20}),
+        ("spots_flares", "Active Star: Spots + Flares", {"base_star": "synthetic_quiet", "depth_ppm": 1200.0, "period": 4.8, "impact_b": 0.22, "stellar_rotation": True, "stellar_flares": True}),
+        ("tess_gaps", "TESS Sector + Downlink Gaps + 2× Noise", {"base_star": "TOI-700", "depth_ppm": 2200.0, "period": 6.2, "impact_b": 0.25, "noise_multiplier": 2.0, "downlink_gaps": True}),
+        ("shallow_earth", "Shallow Earth (~100 ppm) on Quiet Star", {"base_star": "synthetic_quiet", "depth_ppm": 100.0, "period": 4.2, "impact_b": 0.15, "shallow_earth": True}),
+        ("eb_impostor", "Eclipsing Binary Impostor (Phase 0.5 + V-Shape)", {"base_star": "synthetic_quiet", "depth_ppm": 4500.0, "period": 6.5, "impact_b": 0.88, "eb_impostor": True}),
+        ("multi_planet", "Multi-Planet Overlapping Transits + Spots", {"base_star": "synthetic_quiet", "depth_ppm": 1400.0, "period": 4.1, "impact_b": 0.20, "stellar_rotation": True, "multi_planet": True}),
+    ]
+    scenarios = {}
+    for key, title, kwargs in stress_presets:
+        res = run_stress_scenario(**kwargs)
+        res["preset_key"] = key
+        res["preset_title"] = title
+        scenarios[key] = res
+    STRESS_OUT_PATH.write_text(json.dumps({"scenarios": scenarios, "count": len(scenarios)}, separators=(",", ":")), encoding="utf-8")
+    print(f"Exported {len(scenarios)} stress scenarios to {STRESS_OUT_PATH}")
 
 
 if __name__ == "__main__":

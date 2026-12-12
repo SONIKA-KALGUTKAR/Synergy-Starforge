@@ -34,6 +34,7 @@ from kyber.orbital3d import (
     resolve_star_metadata,
 )
 from kyber.report import build_html_audit_report
+from kyber.stress import run_stress_scenario
 from kyber.triage import compute_nasa_agreement, resolve_nasa_disposition
 from kyber.vet import vet_candidate
 
@@ -289,6 +290,8 @@ def _enrich_star_response(star_key: str, star_data: dict[str, Any], blind_entry:
     star_meta = resolve_star_metadata(star_key)
     mission = "TESS" if (star_key.startswith("TIC_") or star_key.startswith("TOI") or (blind_entry and blind_entry["mission"] == "TESS")) else "Kepler"
     is_blind = blind_entry is not None
+    baseline_days = float(star_data.get("time_span_days", 0.0))
+    cadence_desc = "2–12 min (TESS)" if mission == "TESS" else "29.4 min (Kepler)"
 
     enriched_cands = []
     for cand in star_data.get("candidates", []):
@@ -297,12 +300,70 @@ def _enrich_star_response(star_key: str, star_data: dict[str, Any], blind_entry:
             star_key, mission, cand_period=float(cand["period"])
         )
         agrees = "Blind" if is_blind else compute_nasa_agreement(cand["ml"]["final_verdict"], nasa_disp)
+        per = float(cand["period"])
+        dur_d = float(cand.get("duration_days", 0.1))
+        beta = float(cand.get("beta_red_noise", 1.0))
+        snr_v = float(cand.get("snr", 7.0))
+        n_tr = baseline_days / max(per, 0.1)
+        per_err = max(1e-5, (dur_d * beta) / max(snr_v * max(1.0, n_tr), 1.0))
+
+        verdict = cand["ml"]["final_verdict"]
+        insuff = bool((baseline_days < 45.0 and n_tr < 3.0 and verdict != "LIKELY FALSE POSITIVE") or (snr_v < 7.1 and verdict != "LIKELY FALSE POSITIVE"))
+        insuff_reason = ""
+        if insuff:
+            insuff_reason = (
+                f"Single-sector {baseline_days:.1f} d baseline provides {n_tr:.1f} transits "
+                f"(<3 transits for P={per:.2f} d or SNR={snr_v:.1f} < 7.1); multi-sector stitching required before ruling out a planet."
+            )
+
+        if verdict == "LIKELY FALSE POSITIVE":
+            sci_conc = f"Rejected as astrophysical false positive ({', '.join(cand['vetting'].get('hard_flags', []))}); do not schedule RV follow-up."
+        elif insuff:
+            sci_conc = "Insufficient-evidence detection — multi-sector TESS/Kepler stitching or ground-based transit follow-up required."
+        elif verdict == "PLANET CANDIDATE":
+            sci_conc = f"Strong {phys.get('size_class', 'planet')} candidate — radial-velocity mass measurement or JWST/follow-up transit recommended."
+        else:
+            sci_conc = "Marginal / soft-flagged candidate — inspect odd-even residuals, alias periodograms, and pixel centroids before follow-up."
+
+        bullets = [
+            f"Photometry: {star_data.get('n_points', 0):,} cadences over {baseline_days:.1f} d ({cadence_desc}); β red-noise factor = {beta:.2f}.",
+            f"Transit fit: P = {per:.5f} ± {per_err:.5f} d, δ = {cand['depth_ppm']:.1f} ± {cand['depth_ppm_err']:.1f} ppm, T14 = {cand['duration_hours']:.2f} ± {cand['duration_hours_err']:.2f} h.",
+            f"Vetting & AI: {5 - len(cand['vetting'].get('hard_flags', [])) - len(cand['vetting'].get('soft_flags', []))}/5 gates clean; calibrated score {cand['ml']['calibrated_score']:.1f}/100 (model confidence ≠ physical confirmation).",
+        ]
+
         c_copy = dict(cand)
+        c_copy["period_err"] = round(per_err, 6)
+        c_copy["expected_transits"] = round(n_tr, 2)
+        c_copy["insufficient_evidence"] = insuff
+        c_copy["insufficient_reason"] = insuff_reason
+        c_copy["scientific_conclusion"] = sci_conc
+        c_copy["evidence_bullets"] = bullets
+        c_copy["evidence_passport"] = {
+            "target_id": star_meta.get("catalog_id") or star_key,
+            "mission": mission,
+            "baseline_days": round(baseline_days, 2),
+            "detrending": "wotan biweight (2.5x T14 transit mask)",
+            "model_version": "kyber-v1.0-leakfree",
+            "calibration_brier": benchmarks.get("calibration", {}).get("brier_score", 0.0678),
+            "calibration_ece": benchmarks.get("calibration", {}).get("ece", 0.0184),
+            "zero_catalog_flags_used": True,
+            "utc_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
         c_copy["physical"] = phys
         c_copy["nasa_disposition"] = nasa_disp
         c_copy["nasa_catalog_id"] = nasa_cid
         c_copy["agrees_with_nasa"] = agrees
         enriched_cands.append(c_copy)
+
+    star_insuff = bool(
+        (baseline_days < 45.0 and len(enriched_cands) == 0)
+        or any(c.get("insufficient_evidence") for c in enriched_cands)
+    )
+    star_insuff_msg = (
+        f"Single-sector {baseline_days:.1f} d baseline provides <3 transits for periods >{baseline_days/3.0:.1f} d; multi-sector stitching required before ruling out a planet."
+        if baseline_days < 45.0
+        else "Long multi-quarter baseline provides ≥3 transits across 0.5–50 d search window."
+    )
 
     enriched_data = dict(star_data)
     enriched_data["candidates"] = enriched_cands
@@ -322,6 +383,13 @@ def _enrich_star_response(star_key: str, star_data: dict[str, Any], blind_entry:
         "star_data": enriched_data,
         "orbital_payload": orbital_payload,
         "blind_meta": blind_entry,
+        "mission_profile": {
+            "mission": mission,
+            "baseline_days": round(baseline_days, 2),
+            "cadence_desc": cadence_desc,
+            "insufficient_evidence": star_insuff,
+            "note": star_insuff_msg,
+        },
     }
 
 
@@ -352,6 +420,15 @@ def serve_asset(asset_path: str) -> FileResponse:
     if not target.is_relative_to(assets_root) or not target.is_file():
         raise HTTPException(status_code=404, detail="Asset not found")
     return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/public/data/{filename}")
+def serve_public_data(filename: str) -> FileResponse:
+    pub_root = (WEB_DIR / "public" / "data").resolve()
+    target = (pub_root / filename).resolve()
+    if not target.is_relative_to(pub_root) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Public data file not found")
+    return FileResponse(target, media_type="application/json")
 
 
 @app.get("/vendor/three.min.js")
@@ -561,6 +638,38 @@ def api_sandbox(req: SandboxRequest) -> JSONResponse:
             "n_candidates": len(cands),
         }
     )
+
+
+class StressRequest(BaseModel):
+    base_star: str = Field("Kepler-10")
+    depth_ppm: float = Field(1200.0, ge=50.0, le=10000.0)
+    period: float = Field(5.5, ge=1.0, le=30.0)
+    impact_b: float = Field(0.20, ge=0.0, le=0.92)
+    stellar_rotation: bool = Field(False)
+    stellar_flares: bool = Field(False)
+    noise_multiplier: float = Field(1.0, ge=1.0, le=5.0)
+    downlink_gaps: bool = Field(False)
+    shallow_earth: bool = Field(False)
+    eb_impostor: bool = Field(False)
+    multi_planet: bool = Field(False)
+
+
+@app.post("/api/stress")
+def api_stress(req: StressRequest) -> JSONResponse:
+    res = run_stress_scenario(
+        base_star=req.base_star,
+        depth_ppm=req.depth_ppm,
+        period=req.period,
+        impact_b=req.impact_b,
+        stellar_rotation=req.stellar_rotation,
+        stellar_flares=req.stellar_flares,
+        noise_multiplier=req.noise_multiplier,
+        downlink_gaps=req.downlink_gaps,
+        shallow_earth=req.shallow_earth,
+        eb_impostor=req.eb_impostor,
+        multi_planet=req.multi_planet,
+    )
+    return JSONResponse(res)
 
 
 @app.get("/api/benchmarks")

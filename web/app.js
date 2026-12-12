@@ -67,6 +67,7 @@
     await ensurePlotly();
     if (subName === "workbench") renderWorkbench();
     if (subName === "triage") ensureTriageLoaded();
+    if (subName === "sandbox") ensureStressLabLoaded();
     if (subName === "proof") ensureBenchmarksLoaded();
   }
 
@@ -1577,6 +1578,15 @@
       };
     } else revBtn.style.display = "none";
 
+    const mp = APP.starResp.mission_profile || {};
+    const mBanner = document.getElementById("wb-mission-banner");
+    if (mBanner) {
+      const mBadge = mp.insufficient_evidence
+        ? `<span class="verdict-pill verdict-insuff" style="padding:3px 10px;font-size:10.5px;">INSUFFICIENT EVIDENCE</span>`
+        : `<span class="verdict-pill verdict-planet" style="padding:3px 10px;font-size:10.5px;">${mp.mission || "Kepler"} · SUFFICIENT BASELINE</span>`;
+      mBanner.innerHTML = `<div><strong style="color:#38bdf8;">Mission Profile:</strong> ${mp.mission || "Kepler"} (${mp.cadence_desc || "29.4 min"}) · Baseline <strong>${mp.baseline_days ?? "—"} d</strong> &nbsp;|&nbsp; <span style="color:#94a3b8;">${mp.note || ""}</span></div>${mBadge}`;
+    }
+
     document.getElementById("wb-kpis").innerHTML = `
       <div class="glass-panel kpi-box"><div class="kpi-k">Target</div><div class="kpi-v">${star_data.label}</div></div>
       <div class="glass-panel kpi-box"><div class="kpi-k">Cadences</div><div class="kpi-v">${Number(star_data.n_points).toLocaleString()}</div></div>
@@ -1596,7 +1606,19 @@
     ], { ...PLOTLY_BASE, title: "Raw Light Curve + Transit-Safe Trend" }, PLOTLY_CFG);
 
     renderWorkbenchCleanPlot();
-    if (cands[APP.selectedCandIdx]) renderWorkbenchCandidate(cands[APP.selectedCandIdx], star_key);
+    if (cands.length > 0 && cands[APP.selectedCandIdx]) {
+      renderWorkbenchCandidate(cands[APP.selectedCandIdx], star_key);
+    } else {
+      Plotly.react("plot-wb-folded", [], { ...PLOTLY_BASE, title: mp.insufficient_evidence ? "Insufficient Evidence (No Signal Above Threshold)" : "No Transit Candidate Detected" }, PLOTLY_CFG);
+      const vp = document.getElementById("wb-verdict-pill");
+      vp.textContent = mp.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : "0 SIGNALS";
+      vp.className = "verdict-pill " + (mp.insufficient_evidence ? "verdict-insuff" : "");
+      document.getElementById("wb-audit-metrics").innerHTML = `<div style="color:#94a3b8;font-size:12px;">${mp.note || "No periodic transit candidates detected."}</div>`;
+      const eb = document.getElementById("wb-evidence-box");
+      if (eb) eb.innerHTML = `<strong>Scientific Conclusion:</strong> ${mp.insufficient_evidence ? "Multi-sector stitching required before ruling out a planet." : "No periodic transit detected above SDE 7.5."}`;
+      document.getElementById("wb-phys-props").innerHTML = "";
+      document.getElementById("wb-gates-list").innerHTML = "";
+    }
   }
 
   function renderWorkbenchCleanPlot() {
@@ -1636,17 +1658,28 @@
     Plotly.react("plot-wb-folded", traces, { ...PLOTLY_BASE, title: `Phase-Folded Transit (P = ${cand.period.toFixed(5)} d)` }, PLOTLY_CFG);
 
     const vPill = document.getElementById("wb-verdict-pill");
-    vPill.textContent = ml.final_verdict;
-    vPill.className = "verdict-pill " + (ml.final_verdict === "PLANET CANDIDATE" ? "verdict-planet" : (ml.final_verdict === "LIKELY FALSE POSITIVE" ? "verdict-fp" : "verdict-review"));
+    const displayVerdict = cand.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : ml.final_verdict;
+    vPill.textContent = displayVerdict;
+    vPill.className = "verdict-pill " + (
+      cand.insufficient_evidence ? "verdict-insuff" :
+      (ml.final_verdict === "PLANET CANDIDATE" ? "verdict-planet" : (ml.final_verdict === "LIKELY FALSE POSITIVE" ? "verdict-fp" : "verdict-review"))
+    );
 
+    const perErr = Number(cand.period_err || 0.0001);
     document.getElementById("wb-audit-metrics").innerHTML = `
       <div class="kpi-strip-4">
-        <div class="glass-panel kpi-box"><div class="kpi-k">Period</div><div class="kpi-v" style="font-size:16px;">${cand.period.toFixed(5)} d</div></div>
-        <div class="glass-panel kpi-box"><div class="kpi-k">Depth (β adj)</div><div class="kpi-v" style="font-size:16px;">${cand.depth_ppm.toFixed(1)}±${cand.depth_ppm_err.toFixed(1)}</div></div>
-        <div class="glass-panel kpi-box"><div class="kpi-k">Duration</div><div class="kpi-v" style="font-size:16px;">${cand.duration_hours.toFixed(2)}±${cand.duration_hours_err.toFixed(2)}h</div></div>
-        <div class="glass-panel kpi-box"><div class="kpi-k">SNR · SDE</div><div class="kpi-v" style="font-size:16px;">${cand.snr.toFixed(1)} · ${cand.sde.toFixed(1)}</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Period (±1σ)</div><div class="kpi-v" style="font-size:14.5px;">${cand.period.toFixed(5)} ± ${perErr.toFixed(5)} d</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Depth (β adj ±1σ)</div><div class="kpi-v" style="font-size:14.5px;">${cand.depth_ppm.toFixed(1)} ± ${cand.depth_ppm_err.toFixed(1)} ppm</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Duration (β adj ±1σ)</div><div class="kpi-v" style="font-size:14.5px;">${cand.duration_hours.toFixed(2)} ± ${cand.duration_hours_err.toFixed(2)} h</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">SNR · SDE</div><div class="kpi-v" style="font-size:14.5px;">${cand.snr.toFixed(1)} · ${cand.sde.toFixed(1)}</div></div>
       </div>
     `;
+    const evBox = document.getElementById("wb-evidence-box");
+    if (evBox) {
+      const bHtml = (cand.evidence_bullets || []).map(b => `<li>${b}</li>`).join("");
+      const insufLine = cand.insufficient_reason ? `<div style="color:#7dd3fc;margin-top:4px;"><strong>Baseline Caveat:</strong> ${cand.insufficient_reason}</div>` : "";
+      evBox.innerHTML = `<div style="font-weight:700;color:#fff;margin-bottom:4px;">Scientific Evidence &amp; Conclusion</div><ul style="margin:0 0 6px 16px;padding:0;line-height:1.45;">${bHtml}</ul><div><strong>Conclusion:</strong> ${cand.scientific_conclusion || ""}</div>${insufLine}`;
+    }
     document.getElementById("wb-phys-props").innerHTML = `
       <div class="kpi-strip-4">
         <div class="glass-panel kpi-box"><div class="kpi-k">Radius</div><div class="kpi-v" style="font-size:16px;">${phys.rp_rearth ?? "—"} R⊕</div><div class="kpi-s">${phys.size_class || ""}</div></div>
@@ -1738,34 +1771,83 @@
     };
   }
 
-  // ==================== PLANET SANDBOX ====================
+  // ==================== ADVERSARIAL STRESS LAB ====================
+  async function ensureStressLabLoaded() {
+    if (!APP.stressCache) {
+      const r = await fetch("/public/data/stress_lab.json");
+      APP.stressCache = await r.json();
+    }
+    const scens = APP.stressCache?.scenarios || {};
+    const row = document.getElementById("sb-presets-row");
+    if (row && !row.dataset.wired) {
+      row.dataset.wired = "1";
+      row.innerHTML = Object.entries(scens).map(([k, v]) => `<button class="btn-pill" data-stress-preset="${k}">${v.preset_title}</button>`).join("");
+      row.querySelectorAll("[data-stress-preset]").forEach(btn => btn.addEventListener("click", () => {
+        row.querySelectorAll("[data-stress-preset]").forEach(b => b.classList.toggle("active", b === btn));
+        const sc = scens[btn.dataset.stressPreset];
+        if (sc) renderStressResult(sc);
+      }));
+      const firstBtn = row.querySelector("[data-stress-preset]");
+      if (firstBtn) firstBtn.click();
+    }
+  }
+
+  function renderStressResult(d) {
+    const area = document.getElementById("sb-results-area");
+    const met = d.metrics || {}, m = d.matched, inj = d.injected || {};
+    const perErrTxt = met.period_error_days !== null && met.period_error_days !== undefined
+      ? `${met.period_error_days.toFixed(5)} d (${met.period_error_ppm.toFixed(0)} ppm)` : "— (Missed)";
+    area.innerHTML = `
+      <div class="kpi-strip-4" style="margin-bottom:12px;">
+        <div class="glass-panel kpi-box"><div class="kpi-k">Detection Rate</div><div class="kpi-v">${(100 * (met.detection_rate || 0)).toFixed(0)}%</div><div class="kpi-s">${met.n_recovered_signals} signal(s) found</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">False-Positive Rate</div><div class="kpi-v">${(100 * (met.false_positive_rate || 0)).toFixed(0)}%</div><div class="kpi-s">${m ? m.verdict : "Sub-threshold"}</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Depth Preservation</div><div class="kpi-v">${(met.depth_preservation_pct || 0).toFixed(1)}%</div><div class="kpi-s">Inj ${Number(inj.depth_ppm || 0).toFixed(0)} → Rec ${m ? m.depth_ppm.toFixed(0) : "0"} ppm</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Period Error</div><div class="kpi-v" style="font-size:14.5px;">${perErrTxt}</div><div class="kpi-s">Inj P = ${Number(inj.period || 0).toFixed(2)} d</div></div>
+      </div>
+      <div class="glass-panel" style="padding:10px 14px; margin-bottom:12px; font-size:12.5px; color:#e2e8f0; border-color:rgba(56,189,248,0.28);">
+        <strong style="color:#38bdf8;">Survival / Failure Diagnosis:</strong> ${d.plain_english_summary || ""}
+      </div>
+      <div class="plot-grid-2">
+        <div id="plot-sb-raw" style="height:290px;"></div>
+        <div id="plot-sb-folded" style="height:290px;"></div>
+      </div>
+    `;
+    const raw = d.raw_series || {}, cln = d.clean_series || {};
+    Plotly.react("plot-sb-raw", [
+      { x: raw.time, y: raw.flux, mode: "markers", marker: { size: 3, color: "rgba(148,163,184,0.5)" }, name: "Attacked Raw Flux" },
+      { x: cln.time, y: cln.flux, mode: "markers", marker: { size: 3, color: "rgba(56,189,248,0.75)" }, name: "KYBER Cleaned" },
+    ], { ...PLOTLY_BASE, title: "Perturbed Input vs. Transit-Safe Cleaned Flux" }, PLOTLY_CFG);
+
+    if (m && m.folded) {
+      const f = m.folded;
+      Plotly.react("plot-sb-folded", [
+        { x: f.phase, y: (f.flux || []).map(v => (v - 1) * 1e6), mode: "markers", marker: { size: 3, color: "rgba(148,163,184,0.5)" }, name: "Folded Flux" },
+        { x: f.model_phase, y: (f.model_flux || []).map(v => (v - 1) * 1e6), mode: "lines", line: { color: "#f59e0b", width: 2.5 }, name: "batman Fit" },
+      ], { ...PLOTLY_BASE, title: `Recovered Transit (P=${m.period.toFixed(4)} d · Score ${m.calibrated_score.toFixed(1)})`, xaxis: { range: [-0.08, 0.08] } }, PLOTLY_CFG);
+    } else {
+      Plotly.react("plot-sb-folded", [], { ...PLOTLY_BASE, title: "No Transit Recovered Above SDE ≥ 7.5" }, PLOTLY_CFG);
+    }
+  }
+
   async function runSandbox() {
     const area = document.getElementById("sb-results-area");
-    area.innerHTML = "Injecting synthetic batman transit & running KYBER live...";
+    area.innerHTML = "Injecting adversarial perturbations & running full KYBER pipeline live...";
     const body = {
       base_star: document.getElementById("sb-star").value,
       depth_ppm: Number(document.getElementById("sb-depth").value),
       period: Number(document.getElementById("sb-period").value),
       impact_b: Number(document.getElementById("sb-b").value),
+      noise_multiplier: Number(document.getElementById("sb-noise").value),
+      stellar_rotation: document.getElementById("atk-rotation").checked,
+      stellar_flares: document.getElementById("atk-flares").checked,
+      downlink_gaps: document.getElementById("atk-gaps").checked,
+      shallow_earth: document.getElementById("atk-shallow").checked,
+      eb_impostor: document.getElementById("atk-eb").checked,
+      multi_planet: document.getElementById("atk-multi").checked,
     };
-    const r = await fetch("/api/sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await fetch("/api/stress", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json();
-    const m = d.matched, inj = d.injected;
-    if (!m) { area.innerHTML = "No candidate recovered above SDE 7.5 for this injection."; return; }
-    area.innerHTML = `
-      <div class="kpi-strip-4">
-        <div class="glass-panel kpi-box"><div class="kpi-k">Period (Inj vs Rec)</div><div class="kpi-v" style="font-size:16px;">${inj.period.toFixed(3)} → ${m.period.toFixed(4)} d</div></div>
-        <div class="glass-panel kpi-box"><div class="kpi-k">Depth (Inj vs Rec)</div><div class="kpi-v" style="font-size:16px;">${inj.depth_ppm.toFixed(0)} → ${m.depth_ppm.toFixed(0)} ppm</div></div>
-        <div class="glass-panel kpi-box"><div class="kpi-k">Impact b</div><div class="kpi-v" style="font-size:16px;">${inj.impact_b.toFixed(2)} → ${m.impact_parameter.toFixed(2)}</div></div>
-        <div class="glass-panel kpi-box"><div class="kpi-k">KYBER Verdict</div><div class="kpi-v" style="font-size:15px;">${m.ml.final_verdict} (${m.ml.calibrated_score.toFixed(1)})</div></div>
-      </div>
-      <div id="plot-sb-folded" style="height:310px;"></div>
-    `;
-    const f = m.folded || {};
-    Plotly.react("plot-sb-folded", [
-      { x: f.phase, y: (f.flux || []).map(v => (v - 1) * 1e6), mode: "markers", marker: { size: 3, color: "rgba(148,163,184,0.5)" }, name: "Injected Flux" },
-      { x: f.model_phase, y: (f.model_flux || []).map(v => (v - 1) * 1e6), mode: "lines", line: { color: "#f59e0b", width: 2.5 }, name: "batman Fit" },
-    ], { ...PLOTLY_BASE, title: "Sandbox Recovered Folded Transit", xaxis: { range: [-0.08, 0.08] } }, PLOTLY_CFG);
+    renderStressResult(d);
   }
 
   // ==================== MODEL & PROOF ====================
@@ -1817,6 +1899,53 @@
       <thead><tr><th>Mission</th><th>Star ID</th><th>Ground Truth</th><th>Period (d)</th><th>Depth (ppm)</th><th>KYBER Verdict</th></tr></thead>
       <tbody>${misses.map(m => `<tr><td>${m.mission}</td><td>${m.target_id}</td><td>${m.label === 1 ? "Confirmed" : m.fp_category}</td><td>${m.known_period.toFixed(3)}</td><td>${m.known_depth_ppm.toFixed(0)}</td><td>${m.best_verdict}</td></tr>`).join("")}</tbody>
     `;
+
+    // Cross-Mission Intelligence Table
+    const cmData = bm.cross_mission || {};
+    if (cmData.kepler && cmData.tess) {
+      const ck = cmData.kepler, ct = cmData.tess;
+      document.getElementById("pr-mission-diag").textContent = cmData.diagnosis || "";
+      document.getElementById("pr-cross-mission").innerHTML = `
+        <thead><tr><th>Metric</th><th>Kepler (2-Quarter)</th><th>TESS (1-Sector)</th></tr></thead>
+        <tbody>
+          <tr><td>Median Observation Baseline</td><td>${ck.median_baseline_days} d</td><td>${ct.median_baseline_days} d</td></tr>
+          <tr><td>Cadence</td><td>${ck.cadence_min}</td><td>${ct.cadence_min}</td></tr>
+          <tr><td>Median Detected SNR</td><td>${ck.median_snr}</td><td>${ct.median_snr}</td></tr>
+          <tr><td>Held-Out / Unseen PR-AUC</td><td><strong>${ck.koi_pr_auc}</strong> (KOI) / <strong>${ck.unseen_pr_auc}</strong> (Unseen)</td><td><strong>${ct.unseen_pr_auc}</strong> (Unseen)</td></tr>
+          <tr><td>Precision / Recall</td><td>${ck.precision} / ${ck.recall}</td><td>${ct.precision} / ${ct.recall}</td></tr>
+          <tr><td>False-Positive Rejection</td><td>${ck.fp_rejection}</td><td>${ct.fp_rejection}</td></tr>
+          <tr><td>Calibration / Baseline Note</td><td>ECE = ${ck.calibration_ece}</td><td>${ct.calibration_ece}</td></tr>
+        </tbody>
+      `;
+    }
+
+    // Calibration Reliability Diagram + Brier / ECE
+    const cal = bm.calibration;
+    if (cal) {
+      document.getElementById("pr-cal-kpis").innerHTML = `
+        <div class="glass-panel kpi-box"><div class="kpi-k">Brier Score</div><div class="kpi-v">${cal.brier_score.toFixed(4)}</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Calibration ECE</div><div class="kpi-v">${cal.ece.toFixed(4)}</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Holdout Signals</div><div class="kpi-v">${cal.n_samples}</div></div>
+        <div class="glass-panel kpi-box"><div class="kpi-k">Bins</div><div class="kpi-v">${cal.n_bins}</div></div>
+      `;
+      const xsC = [], ysC = [];
+      cal.mean_predicted.forEach((mp, i) => {
+        if (cal.fraction_of_positives[i] !== null) { xsC.push(mp); ysC.push(cal.fraction_of_positives[i]); }
+      });
+      Plotly.react("plot-pr-cal", [
+        { x: [0, 1], y: [0, 1], mode: "lines", line: { dash: "dash", color: "#64748b", width: 1.5 }, name: "Perfect Calibration" },
+        { x: xsC, y: ysC, mode: "lines+markers", line: { color: "#38bdf8", width: 2.5 }, marker: { size: 7, color: "#10b981" }, name: "KYBER Isotonic" },
+      ], { ...PLOTLY_BASE, title: "10-Bin Probability Calibration Curve", xaxis: { title: "Predicted Prob", range: [0, 1] }, yaxis: { title: "Observed Fraction", range: [0, 1.05] } }, PLOTLY_CFG);
+    }
+
+    // Model Competition & Ablation Table
+    const abl = bm.ablation || [];
+    if (abl.length) {
+      document.getElementById("pr-ablation-table").innerHTML = `
+        <thead><tr><th>Pipeline / Model Variant</th><th>Precision</th><th>Recall</th><th>PR-AUC</th><th>FPR</th><th>Med. Time</th></tr></thead>
+        <tbody>${abl.map(r => `<tr><td><strong>${r.model}</strong></td><td>${r.precision.toFixed(3)}</td><td>${r.recall.toFixed(3)}</td><td><strong>${r.pr_auc.toFixed(3)}</strong></td><td>${r.fpr.toFixed(3)}</td><td>${r.median_runtime_sec.toFixed(2)}s</td></tr>`).join("")}</tbody>
+      `;
+    }
   }
 
   // ==================== BOOTSTRAP ====================
@@ -1863,6 +1992,7 @@
     document.getElementById("sb-depth").addEventListener("input", e => { document.getElementById("sb-depth-val").textContent = e.target.value + " ppm"; });
     document.getElementById("sb-period").addEventListener("input", e => { document.getElementById("sb-period-val").textContent = Number(e.target.value).toFixed(2) + " d"; });
     document.getElementById("sb-b").addEventListener("input", e => { document.getElementById("sb-b-val").textContent = Number(e.target.value).toFixed(2); });
+    document.getElementById("sb-noise").addEventListener("input", e => { document.getElementById("sb-noise-val").textContent = Number(e.target.value).toFixed(1) + "×"; });
     document.getElementById("sb-run-btn").addEventListener("click", runSandbox);
 
     const facade = document.getElementById("nasa-video-facade");

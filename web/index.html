@@ -827,7 +827,7 @@
       <div class="sub-nav" id="analysis-subnav">
         <button class="nav-pill active" data-sub="workbench" id="sub-workbench">Vetting Workbench</button>
         <button class="nav-pill" data-sub="triage" id="sub-triage">Triage Queue</button>
-        <button class="nav-pill" data-sub="sandbox" id="sub-sandbox">Planet Sandbox</button>
+        <button class="nav-pill" data-sub="sandbox" id="sub-sandbox">Adversarial Stress Lab</button>
         <button class="nav-pill" data-sub="proof" id="sub-proof">Model &amp; Proof</button>
       </div>
 
@@ -850,6 +850,7 @@
         </div>
 
         <div id="wb-blind-box" class="glass-panel" style="display:none; padding:12px 16px; margin-bottom:14px;"></div>
+        <div id="wb-mission-banner" class="glass-panel" style="padding:10px 16px; margin-bottom:14px; font-size:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"></div>
 
         <div class="kpi-strip-4" id="wb-kpis"></div>
 
@@ -885,6 +886,7 @@
               <span id="wb-verdict-pill" class="verdict-pill verdict-planet">PLANET CANDIDATE</span>
             </div>
             <div id="wb-audit-metrics"></div>
+            <div id="wb-evidence-box" style="margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(255,255,255,0.09); font-size:12px; color:#cbd5e1;"></div>
             <h4 style="margin:14px 0 8px 0; font-size:13px; color:#38bdf8;">Derived Physical Properties</h4>
             <div id="wb-phys-props"></div>
             <h4 style="margin:14px 0 8px 0; font-size:13px; color:#38bdf8;">5 Astrophysics Vetting Gates</h4>
@@ -944,37 +946,54 @@
         </div>
       </div>
 
-      <!-- SUB-VIEW 3: PLANET SANDBOX -->
+      <!-- SUB-VIEW 3: ADVERSARIAL STRESS LAB -->
       <div id="pane-sandbox" class="sub-pane">
-        <div class="glass-panel wb-toolbar">
-          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+        <div class="glass-panel" style="padding:14px 16px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div>
+              <div class="chapter-k">ADVERSARIAL STRESS LAB · 7 PERTURBATION ATTACKS</div>
+              <h3 style="margin:2px 0 0 0;">Inject Astronomical Noise, Flares, Gaps &amp; Impostors</h3>
+            </div>
+            <button class="btn-white" id="sb-run-btn">Inject &amp; Run KYBER Live →</button>
+          </div>
+          <div id="sb-presets-row" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-bottom:12px;">
             <div>
               <div style="font-size:10px; color:#94a3b8; font-family:var(--font-mono);">BASELINE STAR</div>
               <select id="sb-star" class="glass-select" style="margin-top:4px;">
-                <option value="Kepler-10">Kepler-10</option>
-                <option value="Kepler-90">Kepler-90</option>
-                <option value="TOI-700">TOI-700</option>
-                <option value="EB-Impostor-1">EB-Impostor-1</option>
-                <option value="EB-Impostor-2">EB-Impostor-2</option>
+                <option value="synthetic_quiet">Synthetic Quiet Star</option>
+                <option value="Kepler-10">Kepler-10 (Kepler)</option>
+                <option value="TOI-700">TOI-700 (TESS)</option>
               </select>
             </div>
-            <div style="min-width:150px;">
+            <div style="min-width:140px;">
               <div style="font-size:11px;">Depth: <strong id="sb-depth-val" style="font-family:var(--font-mono);">1200 ppm</strong></div>
-              <input type="range" id="sb-depth" min="100" max="5000" step="50" value="1200" style="width:100%;" />
+              <input type="range" id="sb-depth" min="80" max="5000" step="20" value="1200" style="width:100%;" />
             </div>
-            <div style="min-width:150px;">
+            <div style="min-width:140px;">
               <div style="font-size:11px;">Period: <strong id="sb-period-val" style="font-family:var(--font-mono);">5.50 d</strong></div>
               <input type="range" id="sb-period" min="1.5" max="25.0" step="0.25" value="5.5" style="width:100%;" />
             </div>
-            <div style="min-width:150px;">
-              <div style="font-size:11px;">Impact b: <strong id="sb-b-val" style="font-family:var(--font-mono);">0.25</strong></div>
-              <input type="range" id="sb-b" min="0" max="0.92" step="0.02" value="0.25" style="width:100%;" />
+            <div style="min-width:140px;">
+              <div style="font-size:11px;">Impact b: <strong id="sb-b-val" style="font-family:var(--font-mono);">0.20</strong></div>
+              <input type="range" id="sb-b" min="0" max="0.92" step="0.02" value="0.20" style="width:100%;" />
+            </div>
+            <div style="min-width:140px;">
+              <div style="font-size:11px;">Noise Multiplier: <strong id="sb-noise-val" style="font-family:var(--font-mono);">1.0×</strong></div>
+              <input type="range" id="sb-noise" min="1.0" max="4.0" step="0.5" value="1.0" style="width:100%;" />
             </div>
           </div>
-          <button class="btn-white" id="sb-run-btn">Inject &amp; Run KYBER →</button>
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:#e2e8f0;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="atk-rotation" /> Stellar Rotation &amp; Starspots</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="atk-flares" /> Sudden Stellar Flares</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="atk-gaps" /> 13.7d Downlink Gaps</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="atk-shallow" /> Shallow Earth (~100 ppm)</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="atk-eb" /> EB Impostor (Phase 0.5 + V-Shape)</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="atk-multi" /> Multi-Planet Overlapping</label>
+          </div>
         </div>
         <div id="sb-results-area" class="glass-panel" style="padding:18px; color:#94a3b8;">
-          Configure synthetic batman transit parameters above and click <strong>Inject &amp; Run KYBER →</strong>.
+          Select a cached stress scenario above or click <strong>Inject &amp; Run KYBER Live →</strong>.
         </div>
       </div>
 
@@ -990,6 +1009,21 @@
         <div class="plot-grid-2">
           <div class="glass-panel plot-card"><div id="plot-pr-missions" style="height:320px;"></div></div>
           <div class="glass-panel plot-card"><div id="plot-pr-fp" style="height:320px;"></div></div>
+        </div>
+        <div class="glass-panel" style="padding:14px 16px; margin-bottom:14px;">
+          <h4 style="margin:0 0 8px 0; color:#38bdf8;">Cross-Mission Intelligence (Kepler vs. TESS Domain Comparison)</h4>
+          <div id="pr-mission-diag" style="font-size:12px; color:#cbd5e1; margin-bottom:10px;"></div>
+          <div class="table-wrap"><table class="kyber-table" id="pr-cross-mission"></table></div>
+        </div>
+        <div class="plot-grid-2" style="margin-bottom:14px;">
+          <div class="glass-panel plot-card">
+            <div class="kpi-strip-4" id="pr-cal-kpis" style="margin-bottom:8px;"></div>
+            <div id="plot-pr-cal" style="height:280px;"></div>
+          </div>
+          <div class="glass-panel" style="padding:14px 16px;">
+            <h4 style="margin:0 0 8px 0; color:#38bdf8;">Model Competition &amp; Ablation (35 Unseen Light Curves)</h4>
+            <div class="table-wrap"><table class="kyber-table" id="pr-ablation-table"></table></div>
+          </div>
         </div>
         <div class="glass-panel" style="padding:14px 16px;">
           <h4 style="margin:0 0 8px 0;">Unseen Validation Misses &amp; Failure Analysis</h4>

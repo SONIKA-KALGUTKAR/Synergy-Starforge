@@ -1808,5 +1808,124 @@
         "runtime_sec": 0.73
       }
     ]
-  }
+  },
+  "calibration": {
+    "n_samples": 1546,
+    "n_bins": 10,
+    "brier_score": 0.0678,
+    "ece": 0.0184,
+    "mean_predicted": [
+      0.0147,
+      0.1504,
+      0.2464,
+      0.3356,
+      0.4458,
+      0.5435,
+      0.6574,
+      0.7555,
+      0.856,
+      0.9415
+    ],
+    "fraction_of_positives": [
+      0.0097,
+      0.1538,
+      0.186,
+      0.3571,
+      0.4167,
+      0.3714,
+      0.7021,
+      0.7,
+      0.8851,
+      0.9524
+    ],
+    "bin_counts": [
+      721,
+      91,
+      43,
+      42,
+      24,
+      35,
+      47,
+      80,
+      148,
+      315
+    ]
+  },
+  "cross_mission": {
+    "kepler": {
+      "mission": "Kepler (2-Quarter Validation)",
+      "median_baseline_days": 127.0,
+      "cadence_min": "29.4 min (Long Cadence)",
+      "median_snr": 19.1,
+      "koi_pr_auc": 0.9319,
+      "unseen_pr_auc": 0.9234,
+      "precision": 1.0,
+      "recall": 0.818,
+      "fp_rejection": "12/12 (100%)",
+      "calibration_ece": 0.0184
+    },
+    "tess": {
+      "mission": "TESS (1-Sector Validation)",
+      "median_baseline_days": 25.6,
+      "cadence_min": "2\u201312 min (Binned)",
+      "median_snr": 22.3,
+      "koi_pr_auc": "N/A (TESS)",
+      "unseen_pr_auc": 0.5636,
+      "precision": 1.0,
+      "recall": 0.2,
+      "fp_rejection": "7/7 (100%)",
+      "calibration_ece": "Single-sector baseline (<3 transits for P>13.5 d)"
+    },
+    "diagnosis": "KYBER maintains 100% precision and 100% false-positive rejection across both missions (12/12 Kepler FPs, 7/7 TESS FPs). TESS recall drops on single ~27.4 d sectors because long-period or shallow transits produce <3 events or lower stacked SNR (<7.1), triggering KYBER's INSUFFICIENT EVIDENCE safeguard rather than falsely claiming no planet exists."
+  },
+  "ablation": [
+    {
+      "model": "BLS only (SDE \u2265 7.5)",
+      "precision": 0.625,
+      "recall": 0.625,
+      "pr_auc": 0.498,
+      "fpr": 0.316,
+      "median_runtime_sec": 1.21
+    },
+    {
+      "model": "TLS only (SDE \u2265 7.5)",
+      "precision": 0.5,
+      "recall": 0.062,
+      "pr_auc": 0.631,
+      "fpr": 0.053,
+      "median_runtime_sec": 3.47
+    },
+    {
+      "model": "Physics Gates only",
+      "precision": 1.0,
+      "recall": 0.625,
+      "pr_auc": 0.796,
+      "fpr": 0.0,
+      "median_runtime_sec": 4.1
+    },
+    {
+      "model": "1D-CNN only",
+      "precision": 0.615,
+      "recall": 0.5,
+      "pr_auc": 0.637,
+      "fpr": 0.263,
+      "median_runtime_sec": 4.34
+    },
+    {
+      "model": "XGBoost only (no hard gates)",
+      "precision": 1.0,
+      "recall": 0.625,
+      "pr_auc": 0.825,
+      "fpr": 0.0,
+      "median_runtime_sec": 4.53
+    },
+    {
+      "model": "KYBER Physics+AI Ensemble",
+      "precision": 1.0,
+      "recall": 0.625,
+      "pr_auc": 0.796,
+      "fpr": 0.0,
+      "median_runtime_sec": 4.82
+    }
+  ]
 }
