@@ -20,20 +20,20 @@
     <nav class="nav-pills" id="primary-nav" aria-label="Primary Spaces">
       <a class="nav-pill active" href="#/" id="nav-home" data-route="home" style="text-decoration:none;">Home</a>
       <a class="nav-pill" href="#/star/kepler-10" id="nav-star" data-route="star" style="text-decoration:none;">Star Details</a>
-      <a class="nav-pill" href="#/anatomy" id="nav-anatomy" data-route="anatomy" style="text-decoration:none;">Anatomy</a>
       <a class="nav-pill" href="#/star/kepler-10/analysis" id="nav-analysis" data-route="analysis" style="text-decoration:none;">Analysis</a>
+      <a class="nav-pill" href="#/anatomy" id="nav-anatomy" data-route="anatomy" style="text-decoration:none;">Anatomy</a>
       <span id="nav-crumb" class="nav-crumb" style="display:none;"></span>
     </nav>
 
     <div class="nav-right">
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
-        <span aria-hidden="true" class="theme-toggle-icon">☼</span>
-        <span class="theme-toggle-label">Light</span>
-      </button>
       <div class="nav-search-wrap" id="star-search-wrap">
         <input type="search" id="star-search-input" class="glass-search" placeholder="Search or pick star (KIC, TIC, KOI...)" autocomplete="off" aria-label="Search cached stars" />
         <div id="star-search-results" class="search-popover" role="listbox" aria-label="Star search suggestions"></div>
       </div>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
+        <span aria-hidden="true" class="theme-toggle-icon">☼</span>
+        <span class="theme-toggle-label">Light</span>
+      </button>
     </div>
   </header>
 
@@ -280,7 +280,6 @@
           <div class="chapter-k">CITIZEN SCIENCE &amp; MISSION MEDIA · NASA &amp; ZOONIVERSE</div>
           <h2 style="margin:4px 0 0 0; font-size:22px;">Existing Exoplanet Projects &amp; Video Briefings</h2>
         </div>
-        <a class="btn-pill" href="https://www.zooniverse.org/projects?discipline=astronomy" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Browse Zooniverse Astronomy ↗</a>
       </div>
 
       <div class="explore-grid">
@@ -847,17 +846,6 @@
             </div>
           </div>
         </article>
-
-        <!-- FINAL CTA BANNER -->
-        <div class="glass-panel cta-banner">
-          <div>
-            <div class="chapter-k">REAL SPACECRAFT TELEMETRY</div>
-            <h2 style="margin:4px 0 0 0; font-size:24px;">READY FOR REAL SPACECRAFT DATA?</h2>
-          </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn-white" id="cta-open-wb">Open Vetting Workbench →</button>
-          </div>
-        </div>
       </div>
       <div id="an-archive-plots-host" style="margin-top:24px;"></div>
     </div>
@@ -1112,29 +1100,21 @@
         </div>
       </div>
       <div id="an-archive-plots-host" style="margin-top:24px;"></div>
+
+      <!-- FINAL CTA BANNER -->
+      <div class="glass-panel cta-banner" style="margin-top:18px;">
+        <div>
+          <div class="chapter-k">TRANSIT ASTROPHYSICS MODULE</div>
+          <h2 style="margin:4px 0 0 0; font-size:24px;">EXPLORE ANATOMY OF A TRANSIT</h2>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-white" id="cta-open-anatomy">Open Anatomy →</button>
+        </div>
+      </div>
     </div>
   </section>
-
-  <!-- SITE FOOTER -->
-  <footer class="site-footer">
-    <div style="display:flex; flex-direction:column; gap:4px;">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <strong style="color:#e2e8f0; letter-spacing:0.18em; font-size:11.5px;">KYBER</strong>
-        <span>· Team Synergy · Transit Photometry &amp; Physics Vetting</span>
-        <span style="color:#475569;">|</span>
-        <span style="color:#94a3b8;">Data: NASA Exoplanet Archive, MAST. Visual style inspired by the archive.</span>
-      </div>
-      <div class="credit-strip">Built with FastAPI · Three.js · Plotly · wotan · batman · transitleastsquares · PyTorch 1D-CNN · XGBoost</div>
-    </div>
-    <div class="footer-links">
-      <a href="#/">Home</a>
-      <a href="#/anatomy">Anatomy Reference</a>
-      <a id="footer-analysis-link" href="#/star/kepler-10/analysis">Analysis Workbench</a>
-      <button type="button" id="btn-reset-demo" class="btn-pill" style="padding:4px 12px; font-size:11px;">↻ Reset Demo</button>
-    </div>
-  </footer>
   </div>
 
-  <script src="/app.js?v=19" defer></script>
+  <script src="/app.js?v=20" defer></script>
 </body>
 </html>

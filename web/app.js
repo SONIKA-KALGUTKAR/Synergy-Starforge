@@ -1752,8 +1752,11 @@
       ANAT.ch7.ttvMin = Number(e.target.value); syncCh7();
     });
 
-    // Final CTA Button -> Analysis Workspace
-    document.getElementById("cta-open-wb")?.addEventListener("click", () => jumpToAnalysis("workbench"));
+    // Final CTA Button -> Anatomy Module
+    document.getElementById("cta-open-anatomy")?.addEventListener("click", () => {
+      navigateTo("#/anatomy");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
 
     requestAnimationFrame(animateAnatomy);
   }
