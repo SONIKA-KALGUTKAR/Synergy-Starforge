@@ -376,6 +376,14 @@
 
   <!-- ==================== 2. ANATOMY OF A TRANSIT (7-CHAPTER ASTROPHYSICS MODULE) ==================== -->
   <section id="view-anatomy" class="view-section">
+    <div id="anatomy-context-banner" class="glass-panel" style="max-width:1360px; margin:0 auto 14px auto; padding:10px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px;">
+      <div>
+        <strong style="color:#38bdf8;">LIVE TARGET:</strong> <span id="anat-banner-star">Kepler-10</span>
+        <span style="color:#64748b; margin:0 8px;">|</span>
+        <span id="anat-banner-detail" style="color:#94a3b8;">Kepler · K00072.01 · 3 Detected Signal(s)</span>
+      </div>
+      <button class="btn-pill" id="anat-sync-btn" style="padding:4px 12px; font-size:11px;">↻ Sync Sliders to Active Star</button>
+    </div>
     <div class="anatomy-shell">
       <aside class="glass-panel anatomy-rail" id="anatomy-rail">
         <div class="chapter-k" style="margin-bottom:10px;">ANATOMY OF A TRANSIT</div>
@@ -602,6 +610,7 @@
             </div>
             <div class="sim-controls">
               <div class="preset-row">
+                <button class="btn-pill" data-ch4-mode="live_star">Selected Star Real Flux</button>
                 <button class="btn-pill active" data-ch4-mode="clouds">Airmass + Passing Clouds</button>
                 <button class="btn-pill" data-ch4-mode="varcomp">Variable Comp Star (Alert!)</button>
                 <button class="btn-pill" data-ch4-mode="kyber">Space Spots: KYBER Biweight</button>
@@ -705,7 +714,8 @@
             </div>
             <div class="sim-controls">
               <div class="preset-row">
-                <button class="btn-pill active" data-ch6-mode="clean">Clean MCMC Transit</button>
+                <button class="btn-pill active" data-ch6-mode="live_star">Selected Star Gates</button>
+                <button class="btn-pill" data-ch6-mode="clean">Clean MCMC Transit</button>
                 <button class="btn-pill" data-ch6-mode="gap">Clouds at Egress (Trap)</button>
                 <button class="btn-pill" data-ch6-mode="secondary">EB Secondary (Phase 0.5)</button>
                 <button class="btn-pill" data-ch6-mode="oddeven">Odd/Even Binary</button>

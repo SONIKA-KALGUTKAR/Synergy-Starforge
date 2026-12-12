@@ -91,6 +91,7 @@
     APP.starResp = await resp.json();
     APP.selectedCandIdx = 0;
     updateDesktopScene(APP.starResp.orbital_payload);
+    syncAnatomyToStar();
     if (APP.view === "analysis" && APP.subView === "workbench") {
       renderWorkbench();
     }
@@ -932,12 +933,12 @@
 
   // ==================== ANATOMY 7-CHAPTER ASTROPHYSICS SIMULATOR ====================
   const ANAT = {
-    ch1: { playing: true, phase: 0.0, rp: 0.12, b: 0.15, ars: 11.0, ld: true },
+    ch1: { playing: true, phase: 0.0, rp: 0.12, b: 0.15, ars: 11.0, ld: true, periodDays: 4.0, starCore: "#fffbeb", starColor: "#fbbf24", starEdge: "#92400e" },
     ch2: { u1: 0.42, u2: 0.24, b: 0.15, band: "kepler" },
     ch3: { mode: "fixed", fwhm: 2.0, rap: 3.0, sky: 25, jitterT: 0 },
     ch4: { mode: "clouds", ncomp: 4, drift: 1.0, seed: 101 },
     ch5: { sw: 600, sr: 320, seed: 202 },
-    ch6: { mode: "clean", seed: 303, t: 0 },
+    ch6: { mode: "live_star", seed: 303, t: 0 },
     ch7: { mode: "exact", dpSec: 0.0, ttvMin: 0.0 },
   };
   const ANAT_DIRTY = { ch1: true, ch2: true, ch3: true, ch4: true, ch5: true, ch6: true, ch7: true };
@@ -945,6 +946,47 @@
   window._markAnatAllDirty = () => {
     Object.keys(ANAT_DIRTY).forEach(k => { ANAT_DIRTY[k] = true; });
   };
+
+  function syncAnatomyToStar() {
+    if (!APP.starResp) return;
+    const { star_key, star_meta, star_data, blind_meta, mission_profile } = APP.starResp;
+    const cands = star_data?.candidates || [];
+    const cand = cands[APP.selectedCandIdx] || cands[0] || null;
+    const mission = mission_profile?.mission || "Kepler";
+    const displayStar = blind_meta ? star_key : (star_data?.label || star_key);
+
+    const bStar = document.getElementById("anat-banner-star");
+    const bDet = document.getElementById("anat-banner-detail");
+    if (bStar) bStar.textContent = displayStar;
+    if (bDet) bDet.textContent = `${mission} · ${star_meta?.catalog_id || star_key} · ${cands.length} Detected Signal(s)`;
+
+    const teff = Number(star_meta?.teff_k || 5778);
+    if (teff < 3900) { ANAT.ch1.starCore = "#ffd5c2"; ANAT.ch1.starColor = "#ff5a2a"; ANAT.ch1.starEdge = "#7f1d1d"; }
+    else if (teff < 5200) { ANAT.ch1.starCore = "#fff3db"; ANAT.ch1.starColor = "#fb923c"; ANAT.ch1.starEdge = "#9a3412"; }
+    else if (teff < 6000) { ANAT.ch1.starCore = "#fffbeb"; ANAT.ch1.starColor = "#fbbf24"; ANAT.ch1.starEdge = "#92400e"; }
+    else { ANAT.ch1.starCore = "#ffffff"; ANAT.ch1.starColor = "#bfdbfe"; ANAT.ch1.starEdge = "#1d4ed8"; }
+
+    if (cand) {
+      ANAT.ch1.rp = Math.max(0.02, Math.min(0.28, Number(cand.rp_rs || 0.04)));
+      ANAT.ch1.b = Math.max(0.0, Math.min(0.92, Number(cand.impact_parameter || 0.15)));
+      ANAT.ch1.ars = Math.max(3.0, Math.min(28.0, Number(cand.a_rs || 11.0)));
+      ANAT.ch1.periodDays = Math.max(0.5, Number(cand.period || 4.0));
+    } else {
+      ANAT.ch1.rp = 0.08; ANAT.ch1.b = 0.15; ANAT.ch1.ars = 11.0; ANAT.ch1.periodDays = 4.0;
+    }
+
+    const rEl = document.getElementById("ch1-rp"), bEl = document.getElementById("ch1-b"), aEl = document.getElementById("ch1-ars");
+    if (rEl) { rEl.value = String(Math.round(ANAT.ch1.rp * 100)); document.getElementById("ch1-rp-val").textContent = ANAT.ch1.rp.toFixed(2); }
+    if (bEl) { bEl.value = String(Math.round(ANAT.ch1.b * 100)); document.getElementById("ch1-b-val").textContent = ANAT.ch1.b.toFixed(2); }
+    if (aEl) { aEl.value = String(Math.round(ANAT.ch1.ars * 10)); document.getElementById("ch1-ars-val").textContent = ANAT.ch1.ars.toFixed(1); }
+
+    const b1 = document.getElementById("bridge-ch1"); if (b1) b1.textContent = `Inspect ${displayStar} in Workbench →`;
+    const b4 = document.getElementById("bridge-ch4"); if (b4) b4.textContent = `Compare ${displayStar} Detrending →`;
+    const b6 = document.getElementById("bridge-ch6"); if (b6) b6.textContent = `Audit ${displayStar} in Workbench →`;
+
+    if (typeof window._updateCh6Panels === "function") window._updateCh6Panels();
+    window._markAnatAllDirty();
+  }
 
   function setupAnatomy() {
     const railSteps = document.querySelectorAll("#anatomy-rail .rail-step");
@@ -1105,6 +1147,36 @@
     // Ch6: MCMC & Vetting Gates + SHAP
     const updateCh6Panels = () => {
       const m = ANAT.ch6.mode;
+      const cands = APP.starResp?.star_data?.candidates || [];
+      const cand = cands[APP.selectedCandIdx] || cands[0] || null;
+      if (m === "live_star") {
+        if (!cand) {
+          document.getElementById("ch6-gates").innerHTML = `<span class="gate-chip">0 Signals Above Threshold</span>`;
+          document.getElementById("ch6-shap-bars").innerHTML = `<div style="font-size:11.5px;color:#94a3b8;">No periodic transit detected above SDE 7.5 for this star.</div>`;
+          const rEl = document.getElementById("ch6-status-readout");
+          rEl.textContent = "0 SIGNALS · Sub-Threshold";
+          rEl.style.color = "#94a3b8";
+          return;
+        }
+        const gates = cand.vetting?.gates || [];
+        document.getElementById("ch6-gates").innerHTML = gates.map(x => `<span class="gate-chip ${x.flagged ? (x.severity === "HARD" ? "hard" : "soft") : ""}">[${x.severity}] ${x.name}</span>`).join("");
+        const sh = Object.entries(cand.ml?.shap_values || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4);
+        const maxS = Math.max(0.1, ...sh.map(x => Math.abs(x[1])));
+        document.getElementById("ch6-shap-bars").innerHTML = sh.map(([k, v]) => `
+          <div style="font-size:11px;display:flex;align-items:center;gap:8px;">
+            <span style="width:118px;font-family:var(--font-mono);color:#cbd5e1;">${k}</span>
+            <div style="flex:1;height:7px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+              <div style="width:${Math.round(100 * Math.abs(v) / maxS)}%;height:100%;background:${v >= 0 ? "#10b981" : "#ef4444"};"></div>
+            </div>
+            <span style="width:46px;text-align:right;font-family:var(--font-mono);color:${v >= 0 ? "#10b981" : "#ef4444"};">${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>
+          </div>
+        `).join("");
+        const nPass = gates.filter(x => !x.flagged).length;
+        const rEl = document.getElementById("ch6-status-readout");
+        rEl.textContent = `${cand.ml?.final_verdict} · ${nPass}/5 GATES PASS · Score ${cand.ml?.calibrated_score?.toFixed(0)}/100`;
+        rEl.style.color = cand.ml?.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (cand.ml?.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b");
+        return;
+      }
       const g = [
         { lbl: "[HARD] Odd/Even", cls: m === "oddeven" ? "hard" : "" },
         { lbl: "[HARD] Secondary Eclipse", cls: m === "secondary" ? "hard" : "" },
@@ -1142,6 +1214,9 @@
       ANAT_DIRTY.ch6 = true;
     }));
     document.getElementById("ch6-rerun").addEventListener("click", () => { ANAT.ch6.seed = Math.floor(Math.random() * 10000); ANAT_DIRTY.ch6 = true; });
+    window._updateCh6Panels = updateCh6Panels;
+    const syncBtn = document.getElementById("anat-sync-btn");
+    if (syncBtn) syncBtn.addEventListener("click", syncAnatomyToStar);
     updateCh6Panels();
 
     // Ch7: O - C & TTVs
@@ -1164,13 +1239,13 @@
     document.getElementById("ch7-dp").addEventListener("input", e => { ANAT.ch7.dpSec = Number(e.target.value); syncCh7(); });
     document.getElementById("ch7-ttv").addEventListener("input", e => { ANAT.ch7.ttvMin = Number(e.target.value); syncCh7(); });
 
-    // Direct Bridge Buttons -> Analysis Workspace
-    document.getElementById("bridge-ch1").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-10"));
-    document.getElementById("bridge-ch2").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-10"));
-    document.getElementById("bridge-ch4").addEventListener("click", () => jumpToAnalysis("workbench"));
-    document.getElementById("bridge-ch5").addEventListener("click", () => jumpToAnalysis("workbench", "EB-Impostor-1"));
-    document.getElementById("bridge-ch6").addEventListener("click", () => jumpToAnalysis("workbench", "EB-Impostor-1"));
-    document.getElementById("bridge-ch7").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-90"));
+    // Direct Bridge Buttons -> Analysis Workspace (synced to active star)
+    document.getElementById("bridge-ch1").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
+    document.getElementById("bridge-ch2").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
+    document.getElementById("bridge-ch4").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
+    document.getElementById("bridge-ch5").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
+    document.getElementById("bridge-ch6").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
+    document.getElementById("bridge-ch7").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
     document.getElementById("cta-open-wb").addEventListener("click", () => jumpToAnalysis("workbench"));
     document.getElementById("cta-open-triage").addEventListener("click", () => jumpToAnalysis("triage"));
 
@@ -1206,9 +1281,9 @@
     const W1 = c1.width, H1 = c1.height, sx = W1 * 0.5, sy = 88, sr = 62;
     ctx1.clearRect(0, 0, W1, H1);
     const sg = ctx1.createRadialGradient(sx, sy, 4, sx, sy, sr);
-    sg.addColorStop(0, "#fffbeb");
-    sg.addColorStop(0.65, ANAT.ch1.ld ? "#fbbf24" : "#fde68a");
-    sg.addColorStop(1, ANAT.ch1.ld ? "#92400e" : "#fbbf24");
+    sg.addColorStop(0, ANAT.ch1.starCore || "#fffbeb");
+    sg.addColorStop(0.65, ANAT.ch1.starColor || (ANAT.ch1.ld ? "#fbbf24" : "#fde68a"));
+    sg.addColorStop(1, ANAT.ch1.ld ? (ANAT.ch1.starEdge || "#92400e") : (ANAT.ch1.starColor || "#fbbf24"));
     ctx1.fillStyle = sg; ctx1.beginPath(); ctx1.arc(sx, sy, sr, 0, Math.PI * 2); ctx1.fill();
 
     // Draw Pythagorean chord & b line
@@ -1231,7 +1306,7 @@
     const fluxNow = 1.0 - circleOverlapFrac(dCenter, ANAT.ch1.rp) * ldFactor;
     document.getElementById("ch1-bright").textContent = `Flux: ${(fluxNow * 100).toFixed(2)}%`;
 
-    const P_d = 4.0;
+    const P_d = ANAT.ch1.periodDays || 4.0;
     const arg14 = Math.min(0.999, Math.sqrt(Math.max(0, (1 + ANAT.ch1.rp) ** 2 - pyNorm * pyNorm)) / ANAT.ch1.ars);
     const arg23 = Math.min(0.999, Math.sqrt(Math.max(0, (1 - ANAT.ch1.rp) ** 2 - pyNorm * pyNorm)) / ANAT.ch1.ars);
     const t14_h = (P_d / Math.PI) * Math.asin(arg14) * 24;
@@ -1375,6 +1450,35 @@
     ctx4.clearRect(0, 0, W4, H4);
     const rng4 = seededRand(ANAT.ch4.seed);
     const m4 = ANAT.ch4.mode, nComp = ANAT.ch4.ncomp, drift = ANAT.ch4.drift;
+    if (m4 === "live_star" && APP.starResp?.star_data) {
+      const sd4 = APP.starResp.star_data;
+      const rawF = sd4.raw_series?.flux || [], trF = sd4.raw_series?.trend || [], clnF = sd4.clean_series?.flux || [];
+      const drawReal4 = (arr, yBase, scale, col) => {
+        if (!arr.length) return;
+        const step = Math.max(1, Math.floor(arr.length / 240));
+        const pts = [];
+        for (let i = 0; i < arr.length; i += step) pts.push(arr[i]);
+        const mn = Math.min(...pts), mx = Math.max(...pts), sp = Math.max(mx - mn, 1e-5);
+        ctx4.strokeStyle = col; ctx4.lineWidth = 1.8; ctx4.beginPath();
+        pts.forEach((v, i) => {
+          const x = 24 + (i / Math.max(pts.length - 1, 1)) * (W4 - 48);
+          const y = yBase + (0.5 - (v - mn) / sp) * scale;
+          if (i === 0) ctx4.moveTo(x, y); else ctx4.lineTo(x, y);
+        });
+        ctx4.stroke();
+      };
+      drawReal4(trF, 82, 70, "rgba(148,163,184,0.65)");
+      drawReal4(rawF, 82, 70, "#38bdf8");
+      drawReal4(clnF, 215, 76, "#10b981");
+      ctx4.fillStyle = "#94a3b8"; ctx4.font = "10.5px monospace";
+      ctx4.fillText("Top: Real NASA Raw Flux (Cyan) & Biweight Trend | Bottom: Cleaned Flux (Green)", 24, H4 - 12);
+      const dc4 = sd4.depth_comparison || {};
+      const r4 = document.getElementById("ch4-readout");
+      r4.textContent = dc4.kyber_depth_ppm > 0
+        ? `Real ${APP.starKey}: KYBER ${dc4.kyber_depth_ppm.toFixed(1)} ppm vs Naive ${dc4.naive_depth_ppm.toFixed(1)} ppm`
+        : `Real ${APP.starKey}: Flat detrended baseline (0 signals)`;
+      r4.style.color = "#10b981";
+    } else {
     const N4 = 150;
     const targetRaw = [], compSum = [], corrected = [];
     for (let i = 0; i < N4; i++) {
@@ -1417,6 +1521,7 @@
     else if (m4 === "kyber") { r4.textContent = "KYBER Masked Biweight: 98% Depth Kept"; r4.style.color = "#10b981"; }
     else { r4.textContent = "Naive Rolling Median Crushes Dip Core!"; r4.style.color = "#f59e0b"; }
     }
+    }
 
     // --- CH5: WHITE NOISE VS RED NOISE (LOG-LOG ALLAN DEVIATION) ---
     if (ANAT_DIRTY.ch5) {
@@ -1428,7 +1533,9 @@
     const obsAt = (n) => Math.sqrt((sw * sw) / n + sr5 * sr5);
     const betaDur = Math.max(1.0, obsAt(16) / (sig1 / Math.sqrt(16)));
     const bEl = document.getElementById("ch5-beta-readout");
-    bEl.textContent = `Pont β (N=16): ${betaDur.toFixed(2)}×`;
+    const liveCand5 = (APP.starResp?.star_data?.candidates || [])[APP.selectedCandIdx];
+    const liveBetaTxt = liveCand5 ? ` · ${APP.starKey} β=${Number(liveCand5.beta_red_noise || 1).toFixed(2)}×` : "";
+    bEl.textContent = `Pont β (N=16): ${betaDur.toFixed(2)}×${liveBetaTxt}`;
     bEl.style.color = betaDur < 1.3 ? "#10b981" : (betaDur < 2.2 ? "#f59e0b" : "#ef4444");
 
     const gx5 = 54, gw5 = W5 - 90, gy5 = 28, gh5 = 225;
@@ -1464,7 +1571,34 @@
       const c6 = document.getElementById("ch6-canvas"), ctx6 = c6.getContext("2d"), W6 = c6.width, H6 = c6.height;
     ctx6.clearRect(0, 0, W6, H6);
     const m6 = ANAT.ch6.mode, rng6 = seededRand(ANAT.ch6.seed);
-    if (m6 === "clean" || m6 === "gap") {
+    if (m6 === "live_star") {
+      const liveCand6 = (APP.starResp?.star_data?.candidates || [])[APP.selectedCandIdx];
+      if (!liveCand6 || !(liveCand6.folded?.model_flux || []).length) {
+        ctx6.fillStyle = "#94a3b8"; ctx6.font = "13px monospace"; ctx6.textAlign = "center";
+        ctx6.fillText(`0 periodic signals detected for ${APP.starKey}`, W6 * 0.5, H6 * 0.5);
+        ctx6.textAlign = "left";
+      } else {
+        const f6 = liveCand6.folded, hw6 = Math.min(0.42, Math.max(0.03, 2.5 * (liveCand6.duration_days / Math.max(liveCand6.period, 1e-4))));
+        const ph6 = f6.phase || [], fl6 = f6.flux || [], mph6 = f6.model_phase || [], mfl6 = f6.model_flux || [];
+        const pts6 = [], mpts6 = [];
+        ph6.forEach((v, i) => { if (Math.abs(v) <= hw6) pts6.push([v, fl6[i]]); });
+        mph6.forEach((v, i) => { if (Math.abs(v) <= hw6) mpts6.push([v, mfl6[i]]); });
+        const ys6 = [...pts6.map(x => x[1]), ...mpts6.map(x => x[1])];
+        const mn6 = Math.min(...ys6), mx6 = Math.max(...ys6), sp6 = Math.max(mx6 - mn6, 1e-5);
+        const toX6 = x => 28 + ((x + hw6) / (2 * hw6)) * (W6 - 56);
+        const toY6 = y => 44 + (1 - (y - mn6) / sp6) * (H6 - 92);
+        ctx6.fillStyle = "rgba(148,163,184,0.65)";
+        pts6.forEach(([x, y]) => { ctx6.beginPath(); ctx6.arc(toX6(x), toY6(y), 2.3, 0, Math.PI * 2); ctx6.fill(); });
+        if (mpts6.length > 2) {
+          ctx6.strokeStyle = liveCand6.ml?.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (liveCand6.ml?.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b");
+          ctx6.lineWidth = 2.6; ctx6.beginPath();
+          mpts6.forEach(([x, y], i) => { if (i === 0) ctx6.moveTo(toX6(x), toY6(y)); else ctx6.lineTo(toX6(x), toY6(y)); });
+          ctx6.stroke();
+        }
+        ctx6.fillStyle = "#94a3b8"; ctx6.font = "10.5px monospace";
+        ctx6.fillText(`Real Folded Photometry & batman Fit · ${APP.starKey} (P=${liveCand6.period.toFixed(4)} d)`, 28, H6 - 14);
+      }
+    } else if (m6 === "clean" || m6 === "gap") {
       // Draw MCMC sample family + data points (with gap at egress when m6 === "gap")
       const nDraw = m6 === "gap" ? 18 : 10;
       for (let d = 0; d < nDraw; d++) {
