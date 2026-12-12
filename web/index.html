@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
-  <link rel="stylesheet" href="/styles.css?v=18" />
+  <link rel="stylesheet" href="/styles.css?v=19" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -967,6 +967,21 @@
             </div>
           </div>
         </div>
+
+        <div class="glass-panel narrator-card" id="wb-narrator-card">
+          <div class="narrator-hdr">
+            <div>
+              <div class="chapter-k">AI VETTING NARRATOR · AUTOSCIENTIST LORA / PHYSICS FALLBACK</div>
+              <h3 style="margin:4px 0 0; font-size:18px;">Plain-English Astrophysics Vetting Summary</h3>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="verdict-pill verdict-insuff" id="wb-narrator-badge">Ready</span>
+              <button type="button" class="btn-pill" id="wb-narrator-refresh">↻ Regenerate</button>
+            </div>
+          </div>
+          <p id="wb-narrator-text" class="narrator-body">Select a signal above to generate a physics-grounded explanation.</p>
+          <div id="wb-narrator-meta" class="narrator-meta"></div>
+        </div>
       </div>
 
       <!-- SUB-VIEW 2: TRIAGE QUEUE -->
@@ -1120,6 +1135,6 @@
   </footer>
   </div>
 
-  <script src="/app.js?v=18" defer></script>
+  <script src="/app.js?v=19" defer></script>
 </body>
 </html>

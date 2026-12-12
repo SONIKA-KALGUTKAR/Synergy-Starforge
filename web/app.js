@@ -2360,6 +2360,12 @@
       if (eb) eb.innerHTML = `<strong>Scientific Conclusion:</strong> ${mp.insufficient_evidence ? "Multi-sector stitching required before ruling out a planet." : "No periodic transit detected above SDE 7.5."}`;
       document.getElementById("wb-phys-props").innerHTML = "";
       document.getElementById("wb-gates-list").innerHTML = "";
+      const nb = document.getElementById("wb-narrator-badge");
+      const nt = document.getElementById("wb-narrator-text");
+      const nm = document.getElementById("wb-narrator-meta");
+      if (nb) { nb.textContent = "0 Signals"; nb.className = "verdict-pill"; }
+      if (nt) nt.textContent = "No periodic transit candidate above detection threshold to narrate for this star.";
+      if (nm) nm.textContent = "";
     }
   }
 
@@ -2554,6 +2560,65 @@
       const row = `${starKey},${cand.candidate_index},${cand.period},${cand.depth_ppm},${cand.duration_hours},${cand.snr},${ml.calibrated_score},${ml.final_verdict}\n`;
       downloadBlob(hdr + row, `${starKey}_cand${cand.candidate_index}.csv`, "text/csv");
     };
+    requestWorkbenchNarrator(cand, starKey);
+  }
+
+  let narratorSeq = 0;
+  async function requestWorkbenchNarrator(cand, starKey) {
+    const seq = ++narratorSeq;
+    const badge = document.getElementById("wb-narrator-badge");
+    const txtEl = document.getElementById("wb-narrator-text");
+    const metaEl = document.getElementById("wb-narrator-meta");
+    const refreshBtn = document.getElementById("wb-narrator-refresh");
+    if (!txtEl) return;
+
+    const gatesMap = {};
+    (cand.vetting?.gates || []).forEach(g => { gatesMap[g.gate_id] = g; });
+    const reqBody = {
+      star_key: starKey,
+      candidate_index: cand.candidate_index,
+      period: Number(cand.period || 0),
+      depth_ppm: Number(cand.depth_ppm || 0),
+      duration_hours: Number(cand.duration_hours || 0),
+      duration_ratio: Number(gatesMap.duration_anomaly?.metric_value ?? 1.0),
+      odd_even_sigma: Number(gatesMap.odd_even?.metric_value ?? cand.odd_even_mismatch ?? 0.0),
+      secondary_sigma: Number(gatesMap.secondary_eclipse?.metric_value ?? 0.0),
+      pont_beta: Number(cand.beta_red_noise ?? 1.0),
+      v_shape_flat_fraction: Number(gatesMap.v_shape?.metric_value ?? 0.5),
+      period_alias_score: Number(gatesMap.period_alias?.metric_value ?? 0.0),
+      snr: Number(cand.snr || 0),
+      snr_red_corrected: Number(cand.snr_red_corrected ?? cand.snr ?? 0),
+      sde: Number(cand.sde || 0),
+      disposition: cand.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : (cand.ml?.final_verdict || "NEEDS REVIEW"),
+      calibrated_score: cand.ml?.calibrated_score != null ? Number(cand.ml.calibrated_score) : null,
+    };
+
+    if (badge) { badge.textContent = "Generating..."; badge.className = "verdict-pill verdict-insuff"; }
+    txtEl.textContent = "Synthesizing plain-English astrophysics vetting explanation...";
+    if (metaEl) metaEl.textContent = "";
+    if (refreshBtn) refreshBtn.onclick = () => requestWorkbenchNarrator(cand, starKey);
+
+    try {
+      const r = await fetch("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reqBody),
+      });
+      if (seq !== narratorSeq) return;
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      const isRemote = d.mode === "remote_lora";
+      if (badge) {
+        badge.textContent = isRemote ? "Fine-Tuned LoRA Endpoint" : "Offline Physics Fallback";
+        badge.className = "verdict-pill " + (isRemote ? "verdict-planet" : "verdict-review");
+      }
+      txtEl.textContent = d.explanation || "No explanation returned.";
+      if (metaEl) metaEl.textContent = `Mode: ${d.mode} · Model: ${d.model}`;
+    } catch (err) {
+      if (seq !== narratorSeq) return;
+      if (badge) { badge.textContent = "Narrator Error"; badge.className = "verdict-pill verdict-fp"; }
+      txtEl.textContent = `Could not fetch vetting narrative (${err.message}).`;
+    }
   }
 
   function downloadBlob(text, filename, mime) {

@@ -12,6 +12,17 @@ KYBER is an offline-capable exoplanet transit detection, physics vetting, and 3D
   - **Synthetic Injection-Recovery (`SNR ≥ 7.1`)**: `98.9%` recovery (`< 1%` period error) on a 10×10 `batman` Depth × Period grid.
   - **Physical Properties (`kyber/orbital3d.py` / `kyber/vet.py`)**: Derives planet radius ($R_\oplus$), size class, semi-major axis (AU), equilibrium temperature ($T_{\text{eq}}$ assuming Bond albedo $A_B = 0.3$), insolation ($S_\oplus$), and conservative Kopparapu HZ status using KOI/TOI stellar metadata (fallback solar values tagged `schematic`).
 
+## Fine-Tuned Astrophysics Narrator (AutoScientist LoRA)
+KYBER pairs quantitative vetting with a domain-adapted astrophysics narrator (`scripts/kyber_narrator.py`, exposed via `POST /api/explain` and the **AI Vetting Narrator** panel in Vetting Workbench):
+- **Training Summary (`trainer_state.json` / `adapter_config.json`)**:
+  - **AutoScientist Run ID**: `b578a5e4-8ecd-4acf-8606-5ae2dbbacf47` (`best_win_rate: 0.4211`)
+  - **Base Model & Adapter**: `togethercomputer/gpt-oss-120b-bf16` with PEFT `0.15.1` LoRA (`r=4`, `lora_alpha=8`, `lora_dropout=0.0`, `target_modules=["q_proj", "v_proj"]`)
+  - **Training Progress**: 1 epoch (`24` optimizer steps, `train_batch_size=1`, cosine LR `5e-5 -> 5.21e-6`, `0` NaN batches); training loss decreased from `2.7108` (step 1) to `1.6700` at step 24 (min `1.5595` at step 20), while eval loss decreased monotonically from `2.0325` (step 8) to `1.8178` (step 12), `1.6783` (step 16), `1.6080` (step 20), and `1.5728` (step 24).
+- **Hosted Multi-LoRA vs. Offline Physics Fallback**:
+  - **Cloud LoRA Mode (`remote_lora`)**: Set `KYBER_NARRATOR_BASE_URL`, `KYBER_NARRATOR_API_KEY`, and `KYBER_NARRATOR_MODEL` in `.env` (never committed) to serve the fine-tuned adapter via any OpenAI-compatible `/chat/completions` host.
+  - **Offline Deterministic Fallback (`offline_physics`)**: Automatically activates when remote credentials are absent or unreachable—never attempting to load 120B base weights locally—producing a deterministic vetting breakdown grounded strictly in KYBER's 5 physics gates and Pont $\beta$ red-noise factor (`0` NASA catalog flags).
+  - **CLI**: `.\.venv\Scripts\python.exe scripts/kyber_narrator.py --star Kepler-10 --candidate 1`
+
 ## 🪐 Orbital 3D Tab
 The default landing tab (**`🪐 Orbital 3D`**) renders an interactive, 100% offline Three.js r147 3D star-system explorer (`kyber/orbital3d.py`) driven directly by KYBER's fitted outputs and `data/koi_cumulative.csv` stellar densities:
 - **Host Star & Planets**: GLSL limb-darkened granulation shader, Kepler's 3rd Law orbital radii, verdict-colored orbits (`#10b981` Planet Candidate, `#f59e0b` Needs Review, `#ef4444` Likely False Positive), and procedural rocky/sub-Neptune/gas-giant textures.

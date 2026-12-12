@@ -37,6 +37,7 @@ from kyber.report import build_html_audit_report
 from kyber.stress import run_stress_scenario
 from kyber.triage import compute_nasa_agreement, resolve_nasa_disposition
 from kyber.vet import vet_candidate
+from scripts.kyber_narrator import explain_candidate, extract_metrics_from_candidate
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 WEB_DIR = PROJECT_ROOT / "web"
@@ -850,3 +851,50 @@ def api_news() -> dict[str, Any]:
             },
         ]
     }
+
+
+class ExplainRequest(BaseModel):
+    star_key: str | None = None
+    candidate_index: int | None = None
+    star_name: str | None = None
+    mission: str | None = None
+    period: float | None = None
+    depth_ppm: float | None = None
+    depth_ppm_err: float | None = None
+    duration_hours: float | None = None
+    duration_hours_err: float | None = None
+    duration_ratio: float | None = None
+    odd_even_sigma: float | None = None
+    secondary_sigma: float | None = None
+    pont_beta: float | None = None
+    v_shape_flat_fraction: float | None = None
+    period_alias_score: float | None = None
+    snr: float | None = None
+    snr_red_corrected: float | None = None
+    sde: float | None = None
+    disposition: str | None = None
+    calibrated_score: float | None = None
+    force_offline: bool = False
+
+
+@app.post("/api/explain")
+def api_explain(req: ExplainRequest) -> JSONResponse:
+    metrics: dict[str, Any] = {}
+    if req.star_key:
+        canon = _canonical_star_key(req.star_key)
+        try:
+            star_data, _ = _resolve_star_data(canon)
+            cands = star_data.get("candidates", [])
+            if cands:
+                target_idx = req.candidate_index if req.candidate_index is not None else 1
+                chosen = next((c for c in cands if int(c.get("candidate_index", 0)) == target_idx), cands[0])
+                metrics = extract_metrics_from_candidate(canon, chosen)
+            else:
+                metrics = {"star_key": canon, "star_name": star_data.get("label", canon)}
+        except HTTPException:
+            metrics = {"star_key": canon, "star_name": req.star_name or canon}
+
+    req_dict = req.model_dump(exclude={"force_offline"}, exclude_none=True)
+    metrics.update(req_dict)
+    result = explain_candidate(metrics, force_offline=req.force_offline)
+    return JSONResponse(result)

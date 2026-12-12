@@ -1,10 +1,10 @@
-"""CLI helper to produce plain-English astrophysics vetting explanations for KYBER candidates.
+"""KYBER Astrophysics Vetting Narrator (Cloud LoRA Endpoint + Offline Physics Fallback).
 
-Supports:
-1. Local AutoScientist checkpoint inference (from extracted `data/kyber-autoscientist-checkpoint.tgz`
-   when `transformers` + `torch` are available).
-2. Adaption Labs Responses API fallback (`client.responses.create`).
-3. Deterministic physics gate narrative fallback when running fully offline without LLM weights.
+Supports two inference paths without ever attempting to load 120B base weights locally:
+1. Cloud LoRA Endpoint (`remote_lora`): OpenAI-compatible `/chat/completions` endpoint
+   configured via `KYBER_NARRATOR_BASE_URL`, `KYBER_NARRATOR_API_KEY`, and `KYBER_NARRATOR_MODEL`.
+2. Offline Physics Fallback (`offline_physics`): Deterministic narrative grounded strictly in
+   KYBER's 5 physics vetting gates and Pont beta red-noise metrics (zero NASA catalog flags).
 """
 
 from __future__ import annotations
@@ -12,11 +12,12 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import statistics
-import tarfile
 from pathlib import Path
 from typing import Any
 
+import requests
 from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -25,8 +26,8 @@ DEMO_RESULTS_PATH = DATA_DIR / "cache" / "demo_results.json"
 TRIAGE_CACHE_PATH = DATA_DIR / "cache" / "triage_cache.json"
 KOI_CSV_PATH = DATA_DIR / "koi_cumulative.csv"
 TOI_CSV_PATH = DATA_DIR / "toi_cumulative.csv"
-CHECKPOINT_ARCHIVE_PATH = DATA_DIR / "kyber-autoscientist-checkpoint.tgz"
-CHECKPOINT_EXTRACT_DIR = DATA_DIR / "checkpoint_extracted"
+
+DEFAULT_CHECKPOINT_MODEL_ID = "kyber-gpt-oss-120b-lora"
 
 STAR_TO_KEPID = {
     "Kepler-10": 11904151,
@@ -76,7 +77,10 @@ def _lookup_stellar_density(star_key: str) -> str:
     if mission == "Kepler" and KOI_CSV_PATH.exists():
         kepid = STAR_TO_KEPID.get(star_key)
         if kepid is None and star_key.startswith("KIC_"):
-            kepid = int(star_key.split("_", 1)[1])
+            try:
+                kepid = int(star_key.split("_", 1)[1])
+            except ValueError:
+                kepid = None
         if kepid is not None:
             vals: list[float] = []
             with KOI_CSV_PATH.open("r", encoding="utf-8", newline="") as f:
@@ -91,7 +95,10 @@ def _lookup_stellar_density(star_key: str) -> str:
     if mission == "TESS" and TOI_CSV_PATH.exists():
         tid = STAR_TO_TID.get(star_key)
         if tid is None and star_key.startswith("TIC_"):
-            tid = int(star_key.split("_", 1)[1])
+            try:
+                tid = int(star_key.split("_", 1)[1])
+            except ValueError:
+                tid = None
         if tid is not None:
             with TOI_CSV_PATH.open("r", encoding="utf-8", newline="") as f:
                 for row in csv.DictReader(f):
@@ -114,147 +121,243 @@ def _lookup_stellar_density(star_key: str) -> str:
     return "stellar_density=1.41 g/cm^3 (solar default)"
 
 
-def _format_candidate_prompt(star_key: str, cand: dict[str, Any]) -> str:
+def extract_metrics_from_candidate(star_key: str, cand: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a KYBER candidate payload into metrics consumed by narrator prompts."""
     mission = "TESS" if (star_key.startswith("TIC_") or star_key.startswith("TOI")) else "Kepler"
     star_name = NEUTRAL_NAMES.get(star_key, star_key.replace("_", " "))
-    stellar_desc = _lookup_stellar_density(star_key)
-    gates = {g["gate_id"]: g for g in cand.get("vetting", {}).get("gates", [])}
+    gates = {g.get("gate_id"): g for g in cand.get("vetting", {}).get("gates", [])}
+    ml = cand.get("ml", {})
+    snr = float(cand.get("snr", 0.0))
 
-    oe_sig = float(gates.get("odd_even", {}).get("metric_value", cand.get("odd_even_mismatch", 0.0)))
-    sec_sig = float(gates.get("secondary_eclipse", {}).get("metric_value", 0.0))
-    dur_ratio = float(gates.get("duration_anomaly", {}).get("metric_value", 1.0))
-    flat_frac = float(gates.get("v_shape", {}).get("metric_value", 0.5))
-    alias_ratio = float(gates.get("period_alias", {}).get("metric_value", 0.0))
+    return {
+        "star_key": star_key,
+        "star_name": star_name,
+        "mission": mission,
+        "candidate_index": int(cand.get("candidate_index", 1)),
+        "stellar_desc": _lookup_stellar_density(star_key),
+        "period": float(cand.get("period", 0.0)),
+        "depth_ppm": float(cand.get("depth_ppm", 0.0)),
+        "depth_ppm_err": float(cand.get("depth_ppm_err", 0.0)),
+        "duration_hours": float(cand.get("duration_hours", 0.0)),
+        "duration_hours_err": float(cand.get("duration_hours_err", 0.0)),
+        "duration_ratio": float(gates.get("duration_anomaly", {}).get("metric_value", 1.0)),
+        "snr": snr,
+        "snr_red_corrected": float(cand.get("snr_red_corrected", snr)),
+        "sde": float(cand.get("sde", 0.0)),
+        "pont_beta": float(cand.get("beta_red_noise", 1.0)),
+        "impact_parameter": float(cand.get("impact_parameter", 0.0)),
+        "odd_even_sigma": float(gates.get("odd_even", {}).get("metric_value", cand.get("odd_even_mismatch", 0.0))),
+        "depth_odd_ppm": float(cand.get("depth_odd_ppm", cand.get("depth_ppm", 0.0))),
+        "depth_even_ppm": float(cand.get("depth_even_ppm", cand.get("depth_ppm", 0.0))),
+        "secondary_sigma": float(gates.get("secondary_eclipse", {}).get("metric_value", 0.0)),
+        "v_shape_flat_fraction": float(gates.get("v_shape", {}).get("metric_value", 0.5)),
+        "period_alias_score": float(gates.get("period_alias", {}).get("metric_value", 0.0)),
+        "disposition": "INSUFFICIENT EVIDENCE" if cand.get("insufficient_evidence") else str(ml.get("final_verdict", "NEEDS REVIEW")),
+        "calibrated_score": _to_float(ml.get("calibrated_score")),
+        "gates": list(gates.values()),
+    }
 
+
+def format_metrics_prompt(metrics: dict[str, Any]) -> str:
+    """Build the exact AutoScientist vetting prompt from candidate physics observables."""
+    star_name = str(metrics.get("star_name") or metrics.get("star_key") or "Target Star")
+    mission = str(metrics.get("mission") or "Kepler")
+    cand_idx = int(metrics.get("candidate_index") or 1)
+    stellar_desc = str(metrics.get("stellar_desc") or "stellar_density=1.41 g/cm^3 (solar default)")
+
+    period = float(metrics.get("period") or 0.0)
+    depth_ppm = float(metrics.get("depth_ppm") or 0.0)
+    depth_err = float(metrics.get("depth_ppm_err") or 0.0)
+    dur_h = float(metrics.get("duration_hours") or 0.0)
+    dur_err = float(metrics.get("duration_hours_err") or 0.0)
+    snr = float(metrics.get("snr") or 0.0)
+    snr_red = float(metrics.get("snr_red_corrected") if metrics.get("snr_red_corrected") is not None else snr)
+    sde = float(metrics.get("sde") or 0.0)
+    beta = float(metrics.get("pont_beta") or 1.0)
+    impact_b = float(metrics.get("impact_parameter") or 0.0)
+    oe_sig = float(metrics.get("odd_even_sigma") or 0.0)
+    odd_ppm = float(metrics.get("depth_odd_ppm") or depth_ppm)
+    even_ppm = float(metrics.get("depth_even_ppm") or depth_ppm)
+    sec_sig = float(metrics.get("secondary_sigma") or 0.0)
+    dur_ratio = float(metrics.get("duration_ratio") if metrics.get("duration_ratio") is not None else 1.0)
+    flat_frac = float(metrics.get("v_shape_flat_fraction") if metrics.get("v_shape_flat_fraction") is not None else 0.5)
+    alias_score = float(metrics.get("period_alias_score") or 0.0)
+    disp = metrics.get("disposition")
+
+    disp_line = f"- Current KYBER Assessment: {disp}\n" if disp else ""
     return (
         f"Exoplanet Transit Vetting Assessment\n"
-        f"Star: {star_name} | Mission: {mission} | Candidate Index: {int(cand['candidate_index'])}\n"
+        f"Star: {star_name} | Mission: {mission} | Candidate Index: {cand_idx}\n"
         f"Host Parameters: {stellar_desc}\n"
         f"Measured Transit Observables:\n"
-        f"- Orbital Period: {float(cand['period']):.5f} days\n"
-        f"- Transit Depth: {float(cand['depth_ppm']):.1f} +/- {float(cand.get('depth_ppm_err', 0.0)):.1f} ppm\n"
-        f"- Transit Duration: {float(cand['duration_hours']):.2f} +/- {float(cand.get('duration_hours_err', 0.0)):.2f} hours\n"
-        f"- Detection SNR: {float(cand['snr']):.2f} (Red-Noise Corrected SNR: {float(cand.get('snr_red_corrected', cand['snr'])):.2f}, "
-        f"SDE: {float(cand.get('sde', 0.0)):.2f}, Pont beta: {float(cand.get('beta_red_noise', 1.0)):.2f})\n"
-        f"- Fitted Impact Parameter b: {float(cand.get('impact_parameter', 0.0)):.2f}\n"
+        f"- Orbital Period: {period:.5f} days\n"
+        f"- Transit Depth: {depth_ppm:.1f} +/- {depth_err:.1f} ppm\n"
+        f"- Transit Duration: {dur_h:.2f} +/- {dur_err:.2f} hours\n"
+        f"- Detection SNR: {snr:.2f} (Red-Noise Corrected SNR: {snr_red:.2f}, SDE: {sde:.2f}, Pont beta: {beta:.2f})\n"
+        f"- Fitted Impact Parameter b: {impact_b:.2f}\n"
         f"Measured Physics Vetting Metrics:\n"
-        f"- Odd/Even Depth Mismatch: {oe_sig:.2f} sigma (odd={float(cand.get('depth_odd_ppm', 0.0)):.0f} ppm, even={float(cand.get('depth_even_ppm', 0.0)):.0f} ppm)\n"
+        f"- Odd/Even Depth Mismatch: {oe_sig:.2f} sigma (odd={odd_ppm:.0f} ppm, even={even_ppm:.0f} ppm)\n"
         f"- Secondary Eclipse Significance: {sec_sig:.2f} sigma\n"
         f"- Duration Ratio vs. Kepler's 3rd Law: {dur_ratio:.3f}\n"
         f"- V-vs-U Shape Flat-Bottom Fraction: {flat_frac:.3f}\n"
-        f"- Period-Alias Score (P/2, 2P, 3P): {alias_ratio:.3f}\n"
+        f"- Period-Alias Score (P/2, 2P, 3P): {alias_score:.3f}\n"
+        f"{disp_line}"
         f"Task: Provide a concise, plain-English astrophysics vetting explanation grounded strictly in these measured checks."
     )
 
 
-def _ensure_checkpoint_extracted() -> Path | None:
-    if CHECKPOINT_EXTRACT_DIR.exists() and any(CHECKPOINT_EXTRACT_DIR.rglob("*.safetensors")):
-        return CHECKPOINT_EXTRACT_DIR
-    if not CHECKPOINT_ARCHIVE_PATH.exists():
-        return None
-    CHECKPOINT_EXTRACT_DIR.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(CHECKPOINT_ARCHIVE_PATH, "r:gz") as tf:
-        tf.extractall(CHECKPOINT_EXTRACT_DIR)
-    return CHECKPOINT_EXTRACT_DIR
+def _format_candidate_prompt(star_key: str, cand: dict[str, Any]) -> str:
+    return format_metrics_prompt(extract_metrics_from_candidate(star_key, cand))
 
 
-def _infer_local_checkpoint(prompt: str) -> str | None:
-    ckpt_root = _ensure_checkpoint_extracted()
-    if ckpt_root is None:
-        return None
-
-    safetensors = list(ckpt_root.rglob("*.safetensors"))
-    if not safetensors:
-        return None
-    model_dir = safetensors[0].parent
-
-    try:
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-    except ImportError:
-        return None
-
-    adapter_cfg = model_dir / "adapter_config.json"
-    if adapter_cfg.exists():
-        try:
-            from peft import PeftModel
-
-            cfg = json.loads(adapter_cfg.read_text(encoding="utf-8"))
-            base_id = cfg.get("base_model_name_or_path")
-            if not base_id:
-                return None
-            tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
-            base_model = AutoModelForCausalLM.from_pretrained(
-                base_id,
-                torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
-                device_map="auto" if torch.cuda.is_available() else None,
-            )
-            model = PeftModel.from_pretrained(base_model, str(model_dir))
-        except Exception:
-            return None
-    else:
-        tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
-        model = AutoModelForCausalLM.from_pretrained(
-            str(model_dir),
-            torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
-            device_map="auto" if torch.cuda.is_available() else None,
-        )
-
-    messages = [
-        {"role": "system", "content": NARRATOR_SYSTEM_PROMPT},
-        {"role": "user", "content": prompt},
-    ]
-    if hasattr(tokenizer, "apply_chat_template"):
-        text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    else:
-        text = f"{NARRATOR_SYSTEM_PROMPT}\n\n{prompt}\n\nExplanation:"
-
-    inputs = tokenizer(text, return_tensors="pt").to(model.device)
-    with torch.no_grad():
-        outputs = model.generate(**inputs, max_new_tokens=280, do_sample=False)
-    gen_tokens = outputs[0][inputs["input_ids"].shape[1] :]
-    return tokenizer.decode(gen_tokens, skip_special_tokens=True).strip()
-
-
-def _infer_adaption_api(prompt: str, model_id: str) -> str | None:
+def _infer_remote_lora(
+    prompt: str,
+    base_url: str | None = None,
+    api_key: str | None = None,
+    model_id: str | None = None,
+    timeout_s: float = 25.0,
+) -> tuple[str | None, str | None]:
+    """Call OpenAI-compatible cloud multi-LoRA `/chat/completions` endpoint when configured."""
     load_dotenv(PROJECT_ROOT / ".env")
+    eff_url = (base_url if base_url is not None else os.environ.get("KYBER_NARRATOR_BASE_URL", "")).strip()
+    eff_key = (api_key if api_key is not None else os.environ.get("KYBER_NARRATOR_API_KEY", "")).strip()
+    eff_model = (model_id if model_id is not None else os.environ.get("KYBER_NARRATOR_MODEL", "")).strip()
+
+    if not eff_url or not eff_model:
+        return None, None
+
+    endpoint = f"{eff_url.rstrip('/')}/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if eff_key:
+        headers["Authorization"] = f"Bearer {eff_key}"
+
+    payload = {
+        "model": eff_model,
+        "messages": [
+            {"role": "system", "content": NARRATOR_SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.2,
+        "max_tokens": 384,
+    }
     try:
-        from adaption import Adaption
-
-        client = Adaption()
-        resp = client.responses.create(
-            model=model_id,
-            instructions=NARRATOR_SYSTEM_PROMPT,
-            input=prompt,
-            max_output_tokens=512,
-            temperature=0.2,
-        )
-        return (resp.output_text or "").strip() or None
+        resp = requests.post(endpoint, headers=headers, json=payload, timeout=timeout_s)
+        resp.raise_for_status()
+        data = resp.json()
+        choices = data.get("choices") or []
+        if not choices:
+            return None, None
+        text = str((choices[0].get("message") or {}).get("content") or "").strip()
+        if not text:
+            return None, None
+        return text, eff_model
     except Exception:
-        return None
+        return None, None
 
 
-def _offline_physics_narrative(star_key: str, cand: dict[str, Any]) -> str:
-    ml = cand.get("ml", {})
-    vet = cand.get("vetting", {})
-    verdict = ml.get("final_verdict", "NEEDS REVIEW")
-    score = float(ml.get("calibrated_score", 0.0))
-    reasons = vet.get("summary_reasons", [])
-    return (
-        f"[Offline Physics Summary] {star_key} Candidate #{int(cand['candidate_index'])} -> "
-        f"{verdict} (calibrated score {score:.1f}/100; P={float(cand['period']):.4f} d, "
-        f"depth={float(cand['depth_ppm']):.1f} ppm, SNR_red={float(cand.get('snr_red_corrected', cand['snr'])):.1f}, "
-        f"beta={float(cand.get('beta_red_noise', 1.0)):.2f}). "
-        + " ".join(str(r) for r in reasons)
+def build_offline_physics_explanation(metrics: dict[str, Any]) -> str:
+    """Deterministic astrophysics vetting explanation grounded in KYBER's 5 physics gates."""
+    star_name = str(metrics.get("star_name") or metrics.get("star_key") or "Target Star")
+    period = float(metrics.get("period") or 0.0)
+    depth_ppm = float(metrics.get("depth_ppm") or 0.0)
+    dur_ratio = float(metrics.get("duration_ratio") if metrics.get("duration_ratio") is not None else 1.0)
+    oe_sig = float(metrics.get("odd_even_sigma") or 0.0)
+    sec_sig = float(metrics.get("secondary_sigma") or 0.0)
+    beta = float(metrics.get("pont_beta") or 1.0)
+    flat_frac = float(metrics.get("v_shape_flat_fraction") if metrics.get("v_shape_flat_fraction") is not None else 0.5)
+    alias_score = float(metrics.get("period_alias_score") or 0.0)
+    snr_red = float(metrics.get("snr_red_corrected") if metrics.get("snr_red_corrected") is not None else (metrics.get("snr") or 0.0))
+    disp = str(metrics.get("disposition") or "NEEDS REVIEW")
+    score = _to_float(metrics.get("calibrated_score"))
+
+    flags: list[str] = []
+    passes: list[str] = []
+
+    if oe_sig > 3.0:
+        flags.append(
+            f"Hard Odd/Even Depth Mismatch ({oe_sig:.2f}σ > 3.0σ), indicating alternate eclipses have unequal depths "
+            "characteristic of an eclipsing binary at 2× orbital period"
+        )
+    else:
+        passes.append(f"odd and even transits agree within {oe_sig:.2f}σ (≤ 3.0σ)")
+
+    if sec_sig > 3.0:
+        flags.append(
+            f"Hard Secondary Eclipse detected near phase 0.5 ({sec_sig:.2f}σ > 3.0σ), pointing to a self-luminous stellar companion "
+            "rather than a cool planetary atmosphere"
+        )
+    else:
+        passes.append(f"no significant secondary eclipse exists at phase 0.5 ({sec_sig:.2f}σ)")
+
+    if dur_ratio < 0.25 or dur_ratio > 1.65:
+        flags.append(
+            f"Duration Ratio mismatch ({dur_ratio:.2f}× outside [0.25, 1.65] Kepler's 3rd Law envelope for stellar density)"
+        )
+    else:
+        passes.append(f"transit duration matches Kepler's 3rd Law (ratio {dur_ratio:.2f}×)")
+
+    if flat_frac < 0.25:
+        flags.append(
+            f"Soft V-shape trapezoid geometry (flat-bottom fraction {flat_frac:.2f} < 0.25), consistent with a grazing trajectory or diluted binary"
+        )
+    else:
+        passes.append(f"U-shaped flat-bottomed ingress/egress (flat fraction {flat_frac:.2f})")
+
+    if alias_score >= 0.92:
+        flags.append(f"Period Alias competition at P/2, 2P, or 3P (alias ratio {alias_score:.2f})")
+    else:
+        passes.append(f"clean fundamental period dominance (alias ratio {alias_score:.2f})")
+
+    header = (
+        f"{star_name} shows a periodic {depth_ppm:.1f} ppm dip"
+        + (f" at P = {period:.4f} d" if period > 0 else "")
+        + f" with red-noise corrected SNR {snr_red:.1f} (Pont β = {beta:.2f}×)"
+        + (f", classified {disp}" + (f" ({score:.0f}/100)." if score is not None else ".") )
     )
+    if flags:
+        flag_clause = "Rejecting / caution evidence: " + "; ".join(flags) + "."
+        pass_clause = (" Passing checks: " + ", ".join(passes) + ".") if passes else ""
+        return f"{header} {flag_clause}{pass_clause}"
+    return f"{header} All 5 physics vetting gates pass cleanly: {', '.join(passes)}."
+
+
+def explain_candidate(
+    metrics: dict[str, Any],
+    *,
+    force_offline: bool = False,
+    base_url: str | None = None,
+    api_key: str | None = None,
+    model_id: str | None = None,
+) -> dict[str, Any]:
+    """Return `{explanation, mode, model}` via remote LoRA endpoint or offline physics fallback."""
+    prompt = format_metrics_prompt(metrics)
+    if not force_offline:
+        remote_text, used_model = _infer_remote_lora(
+            prompt,
+            base_url=base_url,
+            api_key=api_key,
+            model_id=model_id,
+        )
+        if remote_text and used_model:
+            return {
+                "explanation": remote_text,
+                "mode": "remote_lora",
+                "model": used_model,
+            }
+
+    return {
+        "explanation": build_offline_physics_explanation(metrics),
+        "mode": "offline_physics",
+        "model": "kyber-physics-gates-v1 (offline fallback)",
+    }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate plain-English KYBER vetting narratives.")
     parser.add_argument("--star", default="Kepler-10", help="Star key from demo_results.json or triage_cache.json.")
     parser.add_argument("--candidate", type=int, default=1, help="1-based candidate index.")
-    parser.add_argument("--api-model", default="gemma-4-26b-a4b-it", help="Adaption Responses API fallback model.")
-    parser.add_argument("--no-api", action="store_true", help="Disable Adaption Responses API fallback.")
+    parser.add_argument("--offline", action="store_true", help="Force offline deterministic physics fallback.")
+    parser.add_argument("--json", action="store_true", help="Print JSON output.")
     parser.add_argument("--list", action="store_true", help="List cached stars and candidate counts.")
     args = parser.parse_args()
 
@@ -274,26 +377,17 @@ def main() -> None:
     if not matched:
         raise SystemExit(f"Candidate #{args.candidate} not found on {args.star} (available: {[c['candidate_index'] for c in cands]}).")
 
-    cand = matched[0]
-    prompt = _format_candidate_prompt(args.star, cand)
-    print("=== Input Physics Assessment ===")
-    print(prompt)
-
-    print("\n=== KYBER Narrator Explanation ===")
-    local_out = _infer_local_checkpoint(prompt)
-    if local_out:
-        print("[Backend: Local AutoScientist Checkpoint]")
-        print(local_out)
+    metrics = extract_metrics_from_candidate(args.star, matched[0])
+    result = explain_candidate(metrics, force_offline=args.offline)
+    if args.json:
+        print(json.dumps(result, indent=2))
         return
 
-    if not args.no_api:
-        api_out = _infer_adaption_api(prompt, model_id=args.api_model)
-        if api_out:
-            print(f"[Backend: Adaption Responses API ({args.api_model})]")
-            print(api_out)
-            return
-
-    print(_offline_physics_narrative(args.star, cand))
+    print("=== Input Physics Assessment ===")
+    print(format_metrics_prompt(metrics))
+    print("\n=== KYBER Narrator Explanation ===")
+    print(f"[mode={result['mode']} | model={result['model']}]")
+    print(result["explanation"])
 
 
 if __name__ == "__main__":
