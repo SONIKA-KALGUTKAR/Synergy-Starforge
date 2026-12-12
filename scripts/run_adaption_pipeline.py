@@ -106,7 +106,7 @@ def _poll_evaluation(client: Adaption, dataset_id: str, timeout_sec: float = 600
         time.sleep(5.0)
 
 
-def _poll_autoscientist(client: Adaption, run_id: str, timeout_sec: float = 14400.0) -> Any:
+def _poll_autoscientist(client: Adaption, run_id: str, timeout_sec: float = 43200.0) -> Any:
     start = time.monotonic()
     interval = 10.0
     while True:
@@ -146,7 +146,7 @@ def _print_recommend_config(client: Adaption, dataset_id: str, augmentation_doma
         print("  Planned launch config: max_iterations=3, target_win_rate=0.75, idempotency_key='kyber-v1-run'")
 
 
-def run_pipeline(dry_run: bool, confirm: bool, adapted_dataset_id_arg: str | None = None) -> int:
+def run_pipeline(dry_run: bool, confirm: bool, adapted_dataset_id_arg: str | None = None, run_id_arg: str | None = None) -> int:
     load_dotenv(PROJECT_ROOT / ".env")
     client = Adaption()
 
@@ -240,11 +240,18 @@ def run_pipeline(dry_run: bool, confirm: bool, adapted_dataset_id_arg: str | Non
     if aug_domain_rows > 0:
         create_kwargs["augmentation_domain_rows"] = aug_domain_rows
 
-    run = client.autoscientist.create(**create_kwargs)
-    print(
-        f"  Launched AutoScientist run: id={run.id}, status={run.status}, "
-        f"model={run.model}, max_iterations={run.max_iterations}, target_win_rate={run.target_win_rate}"
-    )
+    if run_id_arg:
+        run = client.autoscientist.get(run_id_arg)
+        print(
+            f"  Resumed AutoScientist run: id={run.id}, status={run.status}, "
+            f"model={run.model}, max_iterations={run.max_iterations}, target_win_rate={run.target_win_rate}"
+        )
+    else:
+        run = client.autoscientist.create(**create_kwargs)
+        print(
+            f"  Launched AutoScientist run: id={run.id}, status={run.status}, "
+            f"model={run.model}, max_iterations={run.max_iterations}, target_win_rate={run.target_win_rate}"
+        )
 
     final_run = _poll_autoscientist(client, run.id)
     if final_run.status != "succeeded":
@@ -290,8 +297,16 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="Run credit estimate and config inspection only.")
     parser.add_argument("--confirm", action="store_true", help="Execute full adaptation, AutoScientist training, and download.")
     parser.add_argument("--adapted-dataset-id", default=None, help="Resume Stage 2/3 from an already-adapted dataset ID.")
+    parser.add_argument("--run-id", default=None, help="Resume polling/downloading an already-created AutoScientist run ID.")
     args = parser.parse_args()
-    raise SystemExit(run_pipeline(dry_run=args.dry_run, confirm=args.confirm, adapted_dataset_id_arg=args.adapted_dataset_id))
+    raise SystemExit(
+        run_pipeline(
+            dry_run=args.dry_run,
+            confirm=args.confirm,
+            adapted_dataset_id_arg=args.adapted_dataset_id,
+            run_id_arg=args.run_id,
+        )
+    )
 
 
 if __name__ == "__main__":

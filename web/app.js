@@ -58,6 +58,7 @@
       await ensurePlotly();
       if (APP.subView === "workbench") renderWorkbench();
       if (APP.subView === "triage") ensureTriageLoaded();
+      if (APP.subView === "sandbox") ensureStressLabLoaded();
       if (APP.subView === "proof") ensureBenchmarksLoaded();
     }
     if (viewName === "anatomy" && window._markAnatAllDirty) {
@@ -419,7 +420,7 @@
     D3D.starUniforms.uSeed.value = seed;
     D3D.starUniforms.uDim.value = 1.0;
 
-    const starScale = Math.max(0.68, Math.min(1.45, Math.pow(Number(STAR.r_star_solar || 1.0), 0.35)));
+    const starScale = Math.max(0.68, Math.min(1.45, Math.pow(Number(STAR.radius_solar || STAR.r_star_solar || 1.0), 0.35)));
     D3D.starMesh.scale.setScalar(starScale);
     D3D.coronaInner.material.map = makeCoronaTexture(sp.cInner, false);
     D3D.coronaInner.material.color.set(sp.cInner);
@@ -768,6 +769,15 @@
       D3D.state.speedDaysPerSec = mult / 86400.0;
       document.getElementById("speed-readout").textContent = `${Math.round(mult).toLocaleString()}×`;
     });
+    document.getElementById("phase-slider").addEventListener("input", e => {
+      const p = D3D.planetEntries[D3D.state.focusedIdx]?.data; if (!p) return;
+      D3D.state.playing = false;
+      document.getElementById("btn-play").textContent = "▶ Play";
+      document.getElementById("btn-hero-play").textContent = "▶";
+      const ph = Number(e.target.value) / 1000;
+      const per = Math.max(Number(p.period_days || 1), 1e-4);
+      D3D.state.simDays = ph * per;
+    });
     document.getElementById("btn-next-transit").addEventListener("click", () => {
       const p = D3D.planetEntries[D3D.state.focusedIdx]?.data; if (!p) return;
       const per = Math.max(Number(p.period_days), 1e-4);
@@ -839,7 +849,9 @@
       document.getElementById("phase-readout").textContent = ph.toFixed(3);
       document.getElementById("days-readout").textContent = D3D.state.simDays.toFixed(2) + " d";
 
-      const anchorPos = ent.mesh.position;
+      const anchorPos = (D3D.heroShowcase && D3D.heroPlanetMesh)
+        ? D3D.heroPlanetMesh.position.clone().add(new THREE.Vector3(2.2, 1.5, 2.2))
+        : ent.mesh.position;
       projVec.copy(anchorPos).project(D3D.camera);
       if (projVec.z < 1) {
         const sx = (projVec.x * 0.5 + 0.5) * c.clientWidth;
@@ -1792,7 +1804,7 @@
     const dc = sd.depth_comparison || {};
     if (dc.kyber_depth_ppm > 0) {
       const pct = Math.round(100 * dc.naive_depth_ppm / dc.kyber_depth_ppm);
-      document.getElementById("wb-depth-pres").textContent = `KYBER: ${dc.kyber_depth_ppm.toFixed(1)} ppm vs Naive: ${dc.naive_depth_ppm.toFixed(1)} ppm (${pct}% kept)`;
+      document.getElementById("wb-depth-pres").textContent = `KYBER: ${dc.kyber_depth_ppm.toFixed(1)} ppm vs Naive: ${dc.naive_depth_ppm.toFixed(1)} ppm (Naive keeps ${pct}%)`;
     }
     const traces = [];
     if (APP.detrendMode !== "kyber" && sd.naive_series) {
@@ -2054,9 +2066,14 @@
       eb_impostor: document.getElementById("atk-eb").checked,
       multi_planet: document.getElementById("atk-multi").checked,
     };
-    const r = await fetch("/api/stress", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const d = await r.json();
-    renderStressResult(d);
+    try {
+      const r = await fetch("/api/stress", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(`Stress simulation error (${r.status})`);
+      const d = await r.json();
+      renderStressResult(d);
+    } catch (err) {
+      area.innerHTML = `<div style="color:#fca5a5;">Failed running live stress simulation: ${err.message}</div>`;
+    }
   }
 
   // ==================== MODEL & PROOF ====================
