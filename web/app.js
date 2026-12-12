@@ -2751,7 +2751,7 @@
     Plotly.react("plot-wb-shap", [{
       type: "bar", orientation: "h", x: sh.map(x => x[1]), y: sh.map(x => x[0]),
       marker: { color: sh.map(x => x[1] >= 0 ? "#10b981" : "#ef4444") },
-    }], plotLayout("SHAP Feature Drivers", { margin: { l: 125, r: 16, t: 36, b: 36 } }), PLOTLY_CFG);
+    }], plotLayout("SHAP Feature Drivers", { margin: { l: 162, r: 16, t: 38, b: 36 } }), PLOTLY_CFG);
 
     document.getElementById("wb-dl-html").href = `/api/star/${encodeURIComponent(starKey)}/report?cand_idx=${cand.candidate_index}`;
     document.getElementById("wb-dl-json").onclick = () => downloadBlob(JSON.stringify(cand, null, 2), `${starKey}_cand${cand.candidate_index}.json`, "application/json");
@@ -3854,15 +3854,63 @@
   }
 
   function setupStarSearch() {
+    const triggerBtn = document.getElementById("nav-search-btn");
+    const backdrop = document.getElementById("star-search-backdrop");
+    const modal = document.getElementById("star-search-modal");
     const input = document.getElementById("star-search-input");
+    const closeBtn = document.getElementById("star-search-close");
     const pop = document.getElementById("star-search-results");
+    const tabBar = document.getElementById("star-search-tabs");
+    const tabSlider = document.getElementById("search-tab-slider");
     if (!input || !pop) return;
+
     let activeIdx = -1;
+    let activeTab = "all";
     let currentMatches = [];
 
+    const syncSlider = () => {
+      if (!tabBar || !tabSlider) return;
+      const activeEl = tabBar.querySelector(".search-tab.active");
+      if (!activeEl) return;
+      tabSlider.style.width = `${activeEl.offsetWidth}px`;
+      tabSlider.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    };
+
+    const openSearchModal = () => {
+      if (backdrop) {
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+      }
+      if (triggerBtn) {
+        triggerBtn.classList.add("active");
+        triggerBtn.setAttribute("aria-expanded", "true");
+      }
+      renderSuggestions(input.value);
+      requestAnimationFrame(() => {
+        syncSlider();
+        input.focus();
+      });
+    };
+
     const closePop = () => {
+      if (backdrop) {
+        backdrop.classList.remove("open");
+        backdrop.setAttribute("aria-hidden", "true");
+      }
+      if (triggerBtn) {
+        triggerBtn.classList.remove("active");
+        triggerBtn.setAttribute("aria-expanded", "false");
+      }
       pop.classList.remove("open");
       activeIdx = -1;
+    };
+
+    const filterByTab = (list) => {
+      if (activeTab === "core") return list.filter(s => String(s.group || "").includes("Core"));
+      if (activeTab === "kepler") return list.filter(s => String(s.mission || "").toLowerCase() === "kepler");
+      if (activeTab === "tess") return list.filter(s => String(s.mission || "").toLowerCase() === "tess");
+      if (activeTab === "unseen") return list.filter(s => s.is_unseen || String(s.group || "").includes("Unseen"));
+      return list;
     };
 
     const scoreMatch = (s, qRaw, qNorm) => {
@@ -3888,12 +3936,13 @@
     const renderSuggestions = (query) => {
       const qRaw = String(query || "").trim().toLowerCase();
       const qNorm = normSearchStr(query);
-      const list = APP.starList || [];
+      const allStars = APP.starList || [];
+      const tabFiltered = filterByTab(allStars);
 
       if (!qNorm) {
-        currentMatches = list;
+        currentMatches = tabFiltered;
       } else {
-        currentMatches = list
+        currentMatches = tabFiltered
           .map(s => ({ star: s, score: scoreMatch(s, qRaw, qNorm) }))
           .filter(x => x.score > 0)
           .sort((a, b) => b.score - a.score)
@@ -3902,23 +3951,23 @@
       activeIdx = currentMatches.length > 0 ? 0 : -1;
 
       if (currentMatches.length === 0) {
-        const availHtml = list.map(s => {
+        const availHtml = allStars.map(s => {
           const sigN = s.signal_count ?? 0;
           return `<button type="button" class="search-item" data-pick-slug="${s.slug}">
             <span class="search-item-main">${s.short_label}<small>${s.catalog_id || s.key}</small></span>
-            <span style="display:flex;gap:6px;align-items:center;">
+            <span class="search-badges">
               <span class="search-mission-badge">${s.mission || "Kepler"}</span>
               <span class="search-sig-badge">${sigN} sig</span>
             </span>
           </button>`;
         }).join("");
-        pop.innerHTML = `<div class="search-empty-msg">Not in the offline cache. Available stars (${list.length}):</div>${availHtml}`;
+        pop.innerHTML = `<div class="search-empty-msg">Not in the offline cache. Available stars (${allStars.length}):</div>${availHtml}`;
       } else {
         pop.innerHTML = currentMatches.map((s, idx) => {
           const sigN = s.signal_count ?? 0;
           return `<button type="button" class="search-item${idx === activeIdx ? " active" : ""}" data-pick-slug="${s.slug}" role="option">
             <span class="search-item-main">${s.short_label}<small>${s.catalog_id || s.detail_label || s.key}</small></span>
-            <span style="display:flex;gap:6px;align-items:center;">
+            <span class="search-badges">
               <span class="search-mission-badge">${s.mission || "Kepler"}</span>
               <span class="search-sig-badge">${sigN} ${sigN === 1 ? "signal" : "signals"}</span>
             </span>
@@ -3937,6 +3986,38 @@
       });
       pop.classList.add("open");
     };
+
+    if (triggerBtn) {
+      triggerBtn.addEventListener("click", () => {
+        if (backdrop?.classList.contains("open")) closePop();
+        else openSearchModal();
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", closePop);
+    if (backdrop) {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closePop();
+      });
+    }
+    if (tabBar) {
+      tabBar.querySelectorAll(".search-tab").forEach(tabBtn => {
+        tabBtn.addEventListener("click", () => {
+          activeTab = tabBtn.dataset.searchTab || "all";
+          tabBar.querySelectorAll(".search-tab").forEach(t => {
+            const on = t === tabBtn;
+            t.classList.toggle("active", on);
+            t.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          syncSlider();
+          pop.classList.add("tab-switching");
+          setTimeout(() => {
+            renderSuggestions(input.value);
+            pop.classList.remove("tab-switching");
+          }, 90);
+        });
+      });
+      window.addEventListener("resize", syncSlider);
+    }
 
     input.addEventListener("focus", () => renderSuggestions(input.value));
     input.addEventListener("input", () => renderSuggestions(input.value));
@@ -3969,8 +4050,13 @@
         input.blur();
       }
     });
-    document.addEventListener("click", (e) => {
-      if (!document.getElementById("star-search-wrap")?.contains(e.target)) closePop();
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openSearchModal();
+      } else if (e.key === "Escape" && backdrop?.classList.contains("open")) {
+        closePop();
+      }
     });
   }
 
@@ -3982,7 +4068,8 @@
     document.getElementById("btn-reset-demo")?.addEventListener("click", async () => {
       const sInp = document.getElementById("star-search-input");
       if (sInp) sInp.value = "";
-      document.getElementById("star-search-results")?.classList.remove("open");
+      document.getElementById("star-search-backdrop")?.classList.remove("open");
+      document.getElementById("nav-search-btn")?.classList.remove("active");
       document.getElementById("controls-drawer")?.classList.add("closed");
       APP.selectedCandIdx = 0;
       await loadStar("Kepler-10");
@@ -4003,9 +4090,22 @@
       const c = APP.starResp?.star_data?.candidates?.[APP.selectedCandIdx];
       if (c) renderWorkbenchCandidate(c, APP.starKey);
     });
-    document.getElementById("wb-rerun-btn").addEventListener("click", async () => {
-      const r = await fetch(`/api/star/${encodeURIComponent(APP.starKey)}/rerun`, { method: "POST" });
-      APP.starResp = await r.json(); renderWorkbench(); updateDesktopScene(APP.starResp.orbital_payload); syncAnatomyToStar();
+    const rerunBtn = document.getElementById("wb-rerun-btn");
+    rerunBtn.addEventListener("click", async () => {
+      rerunBtn.disabled = true;
+      rerunBtn.textContent = "↻ Re-running...";
+      try {
+        const r = await fetch(`/api/star/${encodeURIComponent(APP.starKey)}/rerun`, { method: "POST" });
+        if (r.ok) {
+          APP.starResp = await r.json();
+          renderWorkbench();
+          updateDesktopScene(APP.starResp.orbital_payload);
+          syncAnatomyToStar();
+        }
+      } finally {
+        rerunBtn.disabled = false;
+        rerunBtn.textContent = "↻ Re-run Live Pipeline";
+      }
     });
     document.getElementById("wb-csv-input").addEventListener("change", async e => {
       const f = e.target.files?.[0]; if (!f) return;
@@ -4076,6 +4176,23 @@
 
     setupAnatomy();
     window.addEventListener("hashchange", handleRouteChange);
+
+    // Responsive auto-resize for Three.js, all Plotly graphs, and Anatomy canvases
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      onDesktopResize();
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (window.Plotly?.Plots?.resize) {
+          document.querySelectorAll(".js-plotly-plot").forEach(el => {
+            if (el.offsetParent !== null) {
+              try { window.Plotly.Plots.resize(el); } catch (_e) {}
+            }
+          });
+        }
+        if (window._markAnatAllDirty) window._markAnatAllDirty();
+      }, 110);
+    });
 
     if (!window.location.hash || window.location.hash === "#/" || window.location.hash === "#") {
       await Promise.all([loadStar("Kepler-10"), loadNewsGallery()]);

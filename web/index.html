@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="/styles.css?v=24" />
+  <link rel="stylesheet" href="/styles.css?v=33" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -23,20 +23,45 @@
       <a class="nav-pill" href="#/star" id="nav-star" data-route="star" style="text-decoration:none;">Star Details</a>
       <a class="nav-pill" href="#/star/kepler-10/analysis" id="nav-analysis" data-route="analysis" style="text-decoration:none;">Analysis</a>
       <a class="nav-pill" href="#/anatomy" id="nav-anatomy" data-route="anatomy" style="text-decoration:none;">Anatomy</a>
+      <button type="button" class="nav-pill nav-search-trigger" id="nav-search-btn" aria-label="Search Stars" title="Search Stars (Ctrl+K / /)" aria-expanded="false" aria-controls="star-search-modal">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+      </button>
       <span id="nav-crumb" class="nav-crumb" style="display:none;"></span>
     </nav>
 
     <div class="nav-right">
-      <div class="nav-search-wrap" id="star-search-wrap">
-        <input type="search" id="star-search-input" class="glass-search" placeholder="Search or pick star (KIC, TIC, KOI...)" autocomplete="off" aria-label="Search cached stars" />
-        <div id="star-search-results" class="search-popover" role="listbox" aria-label="Star search suggestions"></div>
-      </div>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
         <span aria-hidden="true" class="theme-toggle-icon">☼</span>
         <span class="theme-toggle-label">Light</span>
       </button>
     </div>
   </header>
+
+  <!-- CENTERED ANIMATED STAR SEARCH POPUP -->
+  <div id="star-search-backdrop" class="search-backdrop" aria-hidden="true">
+    <div id="star-search-modal" class="search-modal glass-panel" role="dialog" aria-modal="true" aria-label="Search cached stars">
+      <div class="search-modal-input-row">
+        <svg class="search-modal-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+        <input type="search" id="star-search-input" class="search-modal-input" placeholder="Search star name, KIC, TIC, or KOI..." autocomplete="off" aria-label="Search cached stars" />
+        <button type="button" id="star-search-close" class="btn-pill" style="padding:4px 10px; font-size:11px;">Esc</button>
+      </div>
+      <div class="search-tabs" id="star-search-tabs" role="tablist" aria-label="Filter star groups">
+        <div class="search-tab-slider" id="search-tab-slider"></div>
+        <button type="button" class="search-tab active" data-search-tab="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="search-tab" data-search-tab="core" role="tab" aria-selected="false">Showcase</button>
+        <button type="button" class="search-tab" data-search-tab="kepler" role="tab" aria-selected="false">Kepler</button>
+        <button type="button" class="search-tab" data-search-tab="tess" role="tab" aria-selected="false">TESS</button>
+        <button type="button" class="search-tab" data-search-tab="unseen" role="tab" aria-selected="false">Unseen</button>
+      </div>
+      <div id="star-search-results" class="search-modal-results" role="listbox" aria-label="Star search suggestions"></div>
+    </div>
+  </div>
 
   <!-- ==================== 1. DESKTOP (3D HERO + NEWS GALLERY) ==================== -->
   <main id="view-desktop" class="view-section active">
@@ -985,25 +1010,29 @@
         </div>
 
         <div class="audit-grid">
-          <div class="glass-panel" style="padding:16px 18px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div class="glass-panel" style="padding:20px 22px; display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <h3 style="margin:0;">Candidate Audit Card</h3>
               <span id="wb-verdict-pill" class="verdict-pill verdict-planet">PLANET CANDIDATE</span>
             </div>
             <div id="wb-audit-metrics"></div>
-            <div id="wb-evidence-box" style="margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(255,255,255,0.09); font-size:12px; color:#cbd5e1;"></div>
-            <h4 style="margin:14px 0 8px 0; font-size:13px; color:#38bdf8;">Derived Physical Properties</h4>
-            <div id="wb-phys-props"></div>
-            <h4 style="margin:14px 0 8px 0; font-size:13px; color:#38bdf8;">5 Astrophysics Vetting Gates</h4>
-            <div id="wb-gates-list"></div>
+            <div>
+              <h4 style="margin:0 0 10px 0; font-size:13.5px; color:#38bdf8;">Derived Physical Properties</h4>
+              <div id="wb-phys-props"></div>
+            </div>
+            <div>
+              <h4 style="margin:0 0 10px 0; font-size:13.5px; color:#38bdf8;">5 Astrophysics Vetting Gates</h4>
+              <div id="wb-gates-list"></div>
+            </div>
           </div>
 
-          <div class="glass-panel" style="padding:16px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="glass-panel" style="padding:20px 22px; display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
             <div>
-              <div id="plot-wb-gauge" style="height:210px;"></div>
-              <div id="plot-wb-shap" style="height:280px;"></div>
+              <div id="plot-wb-gauge" style="height:225px;"></div>
+              <div id="plot-wb-shap" style="height:300px; margin-top:6px;"></div>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <div id="wb-evidence-box" style="padding:14px 16px; border-radius:12px; background:rgba(15,23,42,0.65); border:1px solid rgba(255,255,255,0.10); font-size:13.5px; color:#cbd5e1; line-height:1.55;"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <a id="wb-dl-html" class="btn-white" style="padding:8px 14px;" href="#" download>📄 Download Full Audit Report (HTML)</a>
               <button class="btn-pill" id="wb-dl-json">Download JSON</button>
               <button class="btn-pill" id="wb-dl-csv">Download CSV</button>
@@ -1170,6 +1199,6 @@
   </section>
   </div>
 
-  <script src="/app.js?v=28" defer></script>
+  <script src="/app.js?v=33" defer></script>
 </body>
 </html>
