@@ -3564,19 +3564,18 @@
       const list = APP.starList || [];
 
       if (!qNorm) {
-        currentMatches = list.slice(0, 12);
+        currentMatches = list;
       } else {
         currentMatches = list
           .map(s => ({ star: s, score: scoreMatch(s, qRaw, qNorm) }))
           .filter(x => x.score > 0)
           .sort((a, b) => b.score - a.score)
-          .map(x => x.star)
-          .slice(0, 18);
+          .map(x => x.star);
       }
       activeIdx = currentMatches.length > 0 ? 0 : -1;
 
       if (currentMatches.length === 0) {
-        const availHtml = list.slice(0, 24).map(s => {
+        const availHtml = list.map(s => {
           const sigN = s.signal_count ?? 0;
           return `<button type="button" class="search-item" data-pick-slug="${s.slug}">
             <span class="search-item-main">${s.short_label}<small>${s.catalog_id || s.key}</small></span>
