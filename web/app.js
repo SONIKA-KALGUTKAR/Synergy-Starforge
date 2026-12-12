@@ -190,6 +190,7 @@
     if (navEl) navEl.classList.remove("nav-hidden");
     if (viewName === "star") {
       mountHero3D("star");
+      renderDesktopHUD();
       await ensurePlotly();
       await renderStarPage();
       onDesktopResize();
@@ -213,6 +214,7 @@
     }
     if (viewName === "desktop") {
       mountHero3D("home");
+      renderDesktopHUD();
       onDesktopResize();
     }
   }
@@ -911,9 +913,18 @@
     const STAR = D3D.payload.star || {};
     const PLANETS = D3D.payload.planets || [];
     const idx = D3D.state.focusedIdx;
+    const isHomeOverview = APP.view === "desktop";
+    const totalStars = Math.max(40, (APP.starList || []).length);
 
-    document.getElementById("card1-star").textContent = (STAR.name + (STAR.catalog_id ? " · " + STAR.catalog_id : "")).toUpperCase();
-    document.getElementById("card1-status").textContent = PLANETS.length > 0 ? `● READY (${PLANETS.length} SIGNALS)` : "● NO SIGNALS";
+    document.getElementById("hdr-star-title").textContent = isHomeOverview
+      ? `KYBER ARCHIVE · ${totalStars} STARS`
+      : `${STAR.name} · ${PLANETS.length} Signals`;
+    document.getElementById("card1-star").textContent = isHomeOverview
+      ? "KEPLER & TESS ARCHIVE"
+      : (STAR.name + (STAR.catalog_id ? " · " + STAR.catalog_id : "")).toUpperCase();
+    document.getElementById("card1-status").textContent = isHomeOverview
+      ? `● READY (${totalStars} STARS)`
+      : (PLANETS.length > 0 ? `● READY (${PLANETS.length} SIGNALS)` : "● NO SIGNALS");
     document.getElementById("card3-count").textContent = String(PLANETS.length);
 
     const plist = document.getElementById("planets-list");
@@ -934,9 +945,11 @@
       const gates = p.gates || [];
       const flaggedN = gates.filter(g => g.flagged).length;
       document.getElementById("card1-gates").textContent = `${gates.length - flaggedN}/${gates.length || 5} GATES`;
-      document.getElementById("card2-period-tag").textContent = `P ${Number(p.period_days).toFixed(2)} D`;
-      document.getElementById("card2-name").textContent = p.name;
-      document.getElementById("card2-class").textContent = `${phys.size_class || ""} · ${phys.rp_rearth ?? "—"} R⊕`;
+      document.getElementById("card2-period-tag").textContent = isHomeOverview ? "ALL STARS" : `P ${Number(p.period_days).toFixed(2)} D`;
+      document.getElementById("card2-name").textContent = isHomeOverview ? "EXOPLANET CATALOG" : p.name;
+      document.getElementById("card2-class").textContent = isHomeOverview
+        ? "Kepler & TESS Multi-Mission Archive"
+        : `${phys.size_class || ""} · ${phys.rp_rearth ?? "—"} R⊕`;
       const card2Img = document.getElementById("card2-bg-img");
       if (card2Img) {
         const sk = String(APP.starKey || "");
@@ -1168,8 +1181,14 @@
       if (projVec.z < 1) {
         const sx = (projVec.x * 0.5 + 0.5) * c.clientWidth;
         const sy = (-projVec.y * 0.5 + 0.5) * c.clientHeight;
-        document.getElementById("callout-name").textContent = String(p.name).toUpperCase();
-        document.getElementById("callout-sub").textContent = `PERIOD ${Number(p.period_days).toFixed(2)} D · ${Number(p.depth_ppm).toFixed(0)} PPM`;
+        const isHomeOverview = APP.view === "desktop";
+        const totalStars = Math.max(40, (APP.starList || []).length);
+        document.getElementById("callout-name").textContent = isHomeOverview
+          ? "EXOPLANET SYSTEM"
+          : String(p.name).toUpperCase();
+        document.getElementById("callout-sub").textContent = isHomeOverview
+          ? `KEPLER & TESS ARCHIVE · ${totalStars} STARS`
+          : `PERIOD ${Number(p.period_days).toFixed(2)} D · ${Number(p.depth_ppm).toFixed(0)} PPM`;
         callout.style.left = sx + "px"; callout.style.top = sy + "px"; callout.style.display = "block";
       } else callout.style.display = "none";
 
