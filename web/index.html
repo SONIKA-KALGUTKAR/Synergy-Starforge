@@ -404,20 +404,20 @@
             <div>
               <div class="chapter-k">CHAPTER 01 · TRANSIT GEOMETRY</div>
               <h2 class="chapter-title">A Shadow Crosses the Stellar Disc</h2>
-              <p class="chapter-lead">Every transit light curve encodes the star–planet geometry in three dimensionless ratios: the radius ratio <code>k = Rp / R★</code>, the scaled semi-major axis <code>a / R★</code>, and the sky-plane impact parameter <code>b = (a/R★) cos i</code>.</p>
+              <p class="chapter-lead">Depth scales as <code>(Rp/R★)²</code>; impact parameter <code>b</code> and orbital scale <code>a/R★</code> set duration and U vs. V shape.</p>
             </div>
             <button class="btn-white" id="bridge-ch1" style="padding:8px 16px;">Inspect Real Kepler-10b Transit →</button>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. Central Transit Depth &amp; Duration</h4>
-              <p>Across a uniform stellar disc, an opaque planet of radius ratio <code>k</code> blocks a fractional area equal to <code>k²</code>. At first and fourth contact (<code>t₁, t₄</code>) the centres are separated by <code>1 + k</code> stellar radii; Pythagoras gives the half-chord length <code>√((1+k)² − b²)</code>.</p>
-              <div class="anat-formula">δ ≈ k² = (Rp / R★)² &nbsp;|&nbsp; T₁₄ ≈ (P / π) arcsin( √((1 + k)² − b²) / (a / R★) )</div>
+              <h4>1. Depth &amp; Transit Chord</h4>
+              <p>Opaque disc area sets depth; Pythagorean chord across star sets <code>T₁₄</code>.</p>
+              <div class="anat-formula">δ ≈ (Rp / R★)² &nbsp;|&nbsp; T₁₄ ≈ (P / π) arcsin( √((1 + k)² − b²) / (a / R★) )</div>
             </div>
             <div class="anat-note">
-              <h4>2. Grazing V-Shapes &amp; Orbital Degeneracy</h4>
-              <p>When <code>b &gt; 1 − k</code>, the planet never fully enters the stellar disc—no flat bottom forms and the dip turns V-shaped. Furthermore, a higher <code>b</code> paired with a larger <code>a / R★</code> can trace nearly identical ingress/egress slopes, creating the classic <code>b–(a/R★)</code> degeneracy unless stellar density <code>ρ★</code> is constrained.</p>
+              <h4>2. Grazing V-Shapes</h4>
+              <p>When <code>b &gt; 1 − k</code>, no flat bottom forms—turning the dip V-shaped.</p>
               <div class="anat-formula">T₂₃ ≈ (P / π) arcsin( √((1 − k)² − b²) / (a / R★) ) &nbsp;|&nbsp; Grazing if b &gt; 1 − k</div>
             </div>
           </div>
@@ -471,20 +471,20 @@
             <div>
               <div class="chapter-k">CHAPTER 02 · LIMB DARKENING</div>
               <h2 class="chapter-title">Why the Bottom Is Round</h2>
-              <p class="chapter-lead">A star is not a uniformly bright disc. Looking at disc centre penetrates deeper, hotter photospheric layers than looking near the edge (limb), curving the transit floor and making central transits deeper than <code>k²</code>.</p>
+              <p class="chapter-lead">Hotter stellar centres vs. cooler edges curve the transit floor without shifting mid-time <code>T₀</code>.</p>
             </div>
             <button class="btn-white" id="bridge-ch2" style="padding:8px 16px;">Inspect Limb-Darkened Fit in Workbench →</button>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. Quadratic Intensity Law I(μ)</h4>
-              <p>In terms of the cosine of the viewing angle <code>μ = cos θ = √(1 − r²)</code>, the specific intensity drops smoothly from <code>1.0</code> at disc centre (<code>μ = 1</code>) toward <code>1 − u₁ − u₂</code> at the limb (<code>μ = 0</code>). Because central chords block hotter central flux, a planet of <code>k = 0.12</code> produces a dip deeper than <code>1.44%</code> (like HAT-P-33b).</p>
+              <h4>1. Quadratic Intensity I(μ)</h4>
+              <p>Intensity peaks at disc centre (<code>μ=1</code>), making central transits deeper than <code>k²</code>.</p>
               <div class="anat-formula">I(μ) / I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)², &nbsp; μ = √(1 − (r/R★)²)</div>
             </div>
             <div class="anat-note">
-              <h4>2. Filter Bandpass Changes Depth, Not Mid-Time</h4>
-              <p>Stellar limb darkening is steepest in blue/UV filters (<code>u₁ ≈ 0.65</code>) and shallowest in the near-infrared (<code>u₁ ≈ 0.18</code>). Changing the photometric bandpass therefore alters the curvature and depth of the transit floor, while leaving the mid-transit timestamp <code>T₀</code> completely invariant.</p>
+              <h4>2. Filter Bandpass Effect</h4>
+              <p>Blue filters curve the bottom strongly; near-IR flattens it while <code>T₀</code> stays invariant.</p>
               <div class="anat-formula">Blue (g'): deeper curved floor &nbsp;vs.&nbsp; Near-IR (z'): flatter box-like floor</div>
             </div>
           </div>
@@ -529,19 +529,19 @@
             <div>
               <div class="chapter-k">CHAPTER 03 · APERTURE PHOTOMETRY &amp; SEEING</div>
               <h2 class="chapter-title">A Circle, an Annulus and the Seeing</h2>
-              <p class="chapter-lead">Telescopes spread point-like stars into a blurred seeing disc (PSF). Photometry sums pixel counts inside a circular target aperture <code>r_ap</code> and subtracts median sky brightness measured in an outer concentric annulus.</p>
+              <p class="chapter-lead">Optimal photometry balances captured PSF starlight inside <code>r_ap</code> against outer sky-annulus noise.</p>
             </div>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. Enclosed Flux vs. Sky Noise Trade-off</h4>
-              <p>For a 2D Gaussian seeing profile with <code>σ_see = FWHM / 2.355</code>, the fraction of stellar photons captured within radius <code>r_ap</code> rises rapidly while sky noise grows linearly with aperture radius. The optimal Signal-to-Noise Ratio peaks near <code>r_ap ≈ 1.4–1.6 × FWHM</code>.</p>
+              <h4>1. Enclosed Flux vs. Sky Noise</h4>
+              <p>SNR peaks near <code>r_ap ≈ 1.4–1.6 × FWHM</code> before sky noise dominates.</p>
               <div class="anat-formula">η(r) = 1 − exp( −r² / (2 σ_see²) ) &nbsp;|&nbsp; SNR(r) ∝ (F★ · η(r)) / √(F★ · η(r) + π r² · S_sky)</div>
             </div>
             <div class="anat-note">
-              <h4>2. Fixed Aperture vs. Adaptive Seeing Tracking</h4>
-              <p>If atmospheric seeing swells mid-night, a fixed small aperture clips the wings of the PSF and induces fake flux drops. Scaling the aperture dynamically as <code>r_ap = 1.5 × FWHM(t)</code> keeps enclosed fraction <code>η</code> constant across changing seeing.</p>
+              <h4>2. Fixed vs. Adaptive Aperture</h4>
+              <p>Scaling <code>r_ap = 1.5 × FWHM(t)</code> prevents fake seeing-driven dips.</p>
               <div class="anat-formula">Fixed r_ap: η drops when seeing worsens &nbsp;|&nbsp; Adaptive r_ap = k·FWHM: η = const</div>
             </div>
           </div>
@@ -582,20 +582,20 @@
             <div>
               <div class="chapter-k">CHAPTER 04 · DIFFERENTIAL PHOTOMETRY &amp; DETRENDING</div>
               <h2 class="chapter-title">The Atmosphere Divides Out</h2>
-              <p class="chapter-lead">Ground-based light curves sink with airmass <code>X</code> and passing haze; space-based light curves drift with starspots. Dividing by an ensemble of stable comparison stars—and masking transit cores before biweight detrending—recovers pure millimagnitude dips.</p>
+              <p class="chapter-lead">Comparison ensembles remove clouds/airmass; KYBER's masked biweight removes starspots without crushing transit depth.</p>
             </div>
             <button class="btn-white" id="bridge-ch4" style="padding:8px 16px;">Compare Detrending in Workbench →</button>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. Ensemble Differential Ratio &amp; Colour Terms</h4>
-              <p>Because airmass extinction and thin clouds attenuate all stars in the field by the same multiplicative factor, dividing target flux <code>T(t)</code> by the sum of constant comparison stars <code>∑ Cⱼ(t)</code> cancels atmospheric transparency—leaving only small second-order colour differences if a comparison star is much redder or bluer, or a bias if one comparison star is intrinsically variable.</p>
+              <h4>1. Ensemble Ratio</h4>
+              <p>Dividing target flux by stable reference stars cancels shared extinction.</p>
               <div class="anat-formula">F_diff(t) = T(t) / ∑ Cⱼ(t) &nbsp;|&nbsp; σ_comp scales as 1 / √N_comp</div>
             </div>
             <div class="anat-note">
-              <h4>2. Transit-Safe Masked Biweight Cleaning (KYBER)</h4>
-              <p>Space telescopes (Kepler/TESS) eliminate airmass, yet stellar rotation spots still obscure shallow 180 ppm Earth-sized transits. Naive rolling medians pull the baseline downward inside the transit, crushing its depth—whereas KYBER masks candidate dips first and fits a robust Tukey biweight trend.</p>
+              <h4>2. Masked Biweight Cleaning</h4>
+              <p>Naive medians erode transits; KYBER masks dips first before fitting trends.</p>
               <div class="anat-formula">Naive median: crushes dip depth &nbsp;vs.&nbsp; KYBER masked biweight: ≥ 96% depth kept</div>
             </div>
           </div>
@@ -635,20 +635,20 @@
             <div>
               <div class="chapter-k">CHAPTER 05 · CORRELATED NOISE &amp; PONT β</div>
               <h2 class="chapter-title">White Noise Averages Away, Red Noise Does Not</h2>
-              <p class="chapter-lead">Random photon scatter shrinks by <code>1 / √N</code> when N exposures are binned together. Time-correlated systematics (atmospheric scintillation, thermal drift, stellar granulation) refuse to average down—captured by Pont et al. (2006) <code>β</code>.</p>
+              <p class="chapter-lead">Photon scatter shrinks by <code>1/√N</code>, while correlated systematics plateau and inflate uncertainties by Pont <code>β</code>.</p>
             </div>
             <button class="btn-white" id="bridge-ch5" style="padding:8px 16px;">Inspect Pont β in Workbench →</button>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. The 1/√N Law vs. Time-Correlated Plateau</h4>
-              <p>If consecutive frames are independent, averaging <code>N</code> points reduces RMS scatter from <code>σ₁</code> to <code>σ₁ / √N</code> (a straight −0.5 slope on a log-log Allan deviation plot). Correlated red noise <code>σ_r</code> adds a floor that dominates across transit-duration timescales.</p>
+              <h4>1. 1/√N vs. Red Noise Floor</h4>
+              <p>Correlated systematics flatten the Allan deviation curve above ideal white noise.</p>
               <div class="anat-formula">σ_white(N) = σ₁ / √N &nbsp;|&nbsp; σ_obs²(N) = σ_w² / N + σ_r²</div>
             </div>
             <div class="anat-note">
-              <h4>2. Pont β Uncertainty Inflation &amp; Exposure Cadence</h4>
-              <p>Comparing the observed binned scatter over a transit duration against the white-noise prediction defines <code>β = σ_obs(N) / (σ₁ / √N) ≥ 1</code>. KYBER multiplies depth, timing, and SNR uncertainties by <code>β</code> (and why ultra-short 2 s exposures can suffer scintillation + readout overhead).</p>
+              <h4>2. Pont β Error Inflation</h4>
+              <p>KYBER inflates depth, timing, and SNR errors by <code>β ≥ 1</code>.</p>
               <div class="anat-formula">β = σ_obs(N_dur) / (σ₁ / √N_dur) &nbsp;|&nbsp; SNR_corrected = SNR_white / β</div>
             </div>
           </div>
@@ -686,20 +686,20 @@
             <div>
               <div class="chapter-k">CHAPTER 06 · MCMC POSTERIORS &amp; VETTING IMPOSTORS</div>
               <h2 class="chapter-title">How Certain Is the Mid-Time — and Is It Really a Planet?</h2>
-              <p class="chapter-lead">A single best-fit curve hides parameter uncertainties, especially if clouds erase egress. MCMC maps the full posterior percentiles, while KYBER's 5 physics gates + 1D-CNN Grad-CAM &amp; SHAP catch eclipsing-binary impostors.</p>
+              <p class="chapter-lead">Explore posterior uncertainty and KYBER's 5 physics lie-detectors + SHAP explainability.</p>
             </div>
             <button class="btn-white" id="bridge-ch6" style="padding:8px 16px;">Audit Real NASA Binary EB-Impostor-1 →</button>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. MCMC Medians, Percentiles &amp; The Egress-Gap Trap</h4>
-              <p>Markov-Chain Monte Carlo walks thousands of trial states through <code>(T₀, k, b, a/R★)</code> weighted by likelihood. When ingress is clean but clouds drop out egress, <code>T₀</code> slides along the gap and the 16th–84th percentile confidence interval balloons—which only joint multi-filter or multi-night fits can rescue.</p>
+              <h4>1. Posteriors &amp; Egress Gaps</h4>
+              <p>Missing egress lets <code>T₀</code> slide along the gap, inflating 16th–84th percentile errors.</p>
               <div class="anat-formula">Posterior: T₀ = median ± (P₈₄ − P₁₆) / 2 &nbsp;|&nbsp; Egress gap ⇒ σ_T₀ × 3–5</div>
             </div>
             <div class="anat-note">
-              <h4>2. KYBER's 5 Physics Lie-Detectors + Explainable AI</h4>
-              <p>Before trusting any fit, KYBER tests Odd vs. Even depths (<code>≤ 3σ</code>), Phase-0.5 Secondary Eclipses (<code>≤ 3σ</code>), Kepler 3rd-Law duration consistency (<code>[0.25, 1.65]</code>), flat-bottom fraction (<code>≥ 0.25</code>), and harmonic aliases, fused with a 1D-CNN (Grad-CAM) and calibrated XGBoost (SHAP).</p>
+              <h4>2. 5 Physics Gates + AI</h4>
+              <p>Odd/Even, Secondary Eclipse, Duration, V-Shape, and Alias fused with 1D-CNN + XGBoost.</p>
               <div class="anat-formula">5 Physics Gates + 201-bin 1D-CNN Grad-CAM → Calibrated Score (0–100)</div>
             </div>
           </div>
@@ -736,20 +736,20 @@
             <div>
               <div class="chapter-k">CHAPTER 07 · OBSERVED MINUS CALCULATED &amp; TTVs</div>
               <h2 class="chapter-title">Observed Minus Calculated (O − C)</h2>
-              <p class="chapter-lead">By tracking mid-transit timestamps across dozens of epochs, subtracting the linear ephemeris prediction <code>C = T₀ + E·P</code> exposes wrong periods, drifting ephemeris cones, and gravitational tugs from unseen sibling planets (TTVs).</p>
+              <p class="chapter-lead">Subtracting linear predictions <code>T₀ + E·P</code> reveals period errors (slopes) and sibling TTV waves.</p>
             </div>
             <button class="btn-white" id="bridge-ch7" style="padding:8px 16px;">Explore Multi-Planet Kepler-90 →</button>
           </div>
 
           <div class="anat-subgrid">
             <div class="anat-note">
-              <h4>1. Linear Ephemeris &amp; Expanding Prediction Cone</h4>
-              <p>A strictly Keplerian two-body orbit repeats every <code>P</code> days, so epoch <code>E</code> occurs at <code>T_c(E) = T₀ + E·P</code>. Because any tiny period error <code>σ_P</code> multiplies by <code>E</code>, the prediction uncertainty fans out linearly into the future until a fresh transit re-anchors the ephemeris.</p>
+              <h4>1. Expanding Prediction Cone</h4>
+              <p>Tiny <code>σ_P</code> uncertainty grows linearly across future orbital epochs <code>E</code>.</p>
               <div class="anat-formula">O − C = T_obs(E) − (T₀ + E·P) &nbsp;|&nbsp; σ_C(E) = √( σ_T₀² + (E · σ_P)² )</div>
             </div>
             <div class="anat-note">
-              <h4>2. Wrong Period Slopes, TTVs &amp; Rp/R★ Drift</h4>
-              <p>A residual error <code>ΔP</code> in the assumed period tilts the entire <code>O − C</code> diagram into a straight diagonal line. By contrast, a true sinusoidal wave in <code>O − C</code> signals gravitational Transit Timing Variations (TTVs) from a companion planet, while monitoring <code>Rp/R★</code> across epochs verifies instrumental consistency.</p>
+              <h4>2. Slopes vs. TTV Waves</h4>
+              <p>Straight tilt means ΔP error; sinusoidal oscillation indicates an unseen companion.</p>
               <div class="anat-formula">Slope ≠ 0 ⇒ ΔP error &nbsp;|&nbsp; Sinusoidal O−C ⇒ Multi-planet TTV perturbation</div>
             </div>
           </div>
@@ -861,6 +861,7 @@
 
         <div id="wb-blind-box" class="glass-panel" style="display:none; padding:12px 16px; margin-bottom:14px;"></div>
         <div id="wb-mission-banner" class="glass-panel" style="padding:10px 16px; margin-bottom:14px; font-size:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"></div>
+        <div id="wb-star-dossier" class="glass-panel" style="padding:12px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;"></div>
 
         <div class="kpi-strip-4" id="wb-kpis"></div>
 
@@ -887,6 +888,15 @@
             <label class="toggle-row" style="gap:8px; margin:0;"><span>Grad-CAM Overlay</span><input type="checkbox" id="wb-gradcam-chk" checked /></label>
           </div>
           <div id="plot-wb-folded" style="height:320px;"></div>
+        </div>
+
+        <div class="plot-grid-2">
+          <div class="glass-panel plot-card">
+            <div id="plot-wb-bls" style="height:300px;"></div>
+          </div>
+          <div class="glass-panel plot-card">
+            <div id="plot-wb-residuals" style="height:300px;"></div>
+          </div>
         </div>
 
         <div class="audit-grid">

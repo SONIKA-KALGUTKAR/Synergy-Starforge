@@ -25,6 +25,13 @@
     yaxis: { gridcolor: "rgba(255,255,255,0.08)", zerolinecolor: "rgba(255,255,255,0.16)" },
   };
   const PLOTLY_CFG = { responsive: true, displaylogo: false };
+  function plotLayout(titleStr, extra = {}) {
+    const out = { ...PLOTLY_BASE, ...extra };
+    if (titleStr) out.title = { text: titleStr, font: { size: 12.5, color: "#f8fafc" } };
+    if (extra.xaxis) out.xaxis = { ...PLOTLY_BASE.xaxis, ...extra.xaxis, ...(typeof extra.xaxis.title === "string" ? { title: { text: extra.xaxis.title } } : {}) };
+    if (extra.yaxis) out.yaxis = { ...PLOTLY_BASE.yaxis, ...extra.yaxis, ...(typeof extra.yaxis.title === "string" ? { title: { text: extra.yaxis.title } } : {}) };
+    return out;
+  }
 
   // ==================== NAVIGATION & STAR LOADING ====================
   let plotlyLoadPromise = null;
@@ -1721,6 +1728,29 @@
       mBanner.innerHTML = `<div><strong style="color:#38bdf8;">Mission Profile:</strong> ${mp.mission || "Kepler"} (${mp.cadence_desc || "29.4 min"}) · Baseline <strong>${mp.baseline_days ?? "—"} d</strong> &nbsp;|&nbsp; <span style="color:#94a3b8;">${mp.note || ""}</span></div>${mBadge}`;
     }
 
+    const dossier = document.getElementById("wb-star-dossier");
+    if (dossier) {
+      const teff = Number(star_meta.teff_k || 5778).toFixed(0);
+      const rStar = Number(star_meta.r_star_solar || 1.0).toFixed(2);
+      const rho = Number(star_meta.rho_g_cm3 || 1.41).toFixed(2);
+      const candPills = cands.map((c, i) => {
+        const activeCls = i === APP.selectedCandIdx ? "active" : "";
+        const dot = c.ml.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (c.ml.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b");
+        return `<button class="btn-pill ${activeCls}" data-wb-pill="${i}" style="font-size:11px;padding:5px 11px;"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${dot};margin-right:6px;"></span>#${c.candidate_index} · P=${c.period.toFixed(3)} d</button>`;
+      }).join("") || `<span style="color:#94a3b8;font-size:11.5px;">0 detected periodic signals</span>`;
+      dossier.innerHTML = `
+        <div style="font-size:12px;color:#cbd5e1;font-family:var(--font-mono);">
+          <strong style="color:#38bdf8;">HOST STAR:</strong> ${star_meta.spectral_class || "G-type"} · Teff=${teff} K · R★=${rStar} R☉ · ρ★=${rho} g/cm³
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${candPills}</div>
+      `;
+      dossier.querySelectorAll("[data-wb-pill]").forEach(b => b.addEventListener("click", () => {
+        APP.selectedCandIdx = Number(b.dataset.wbPill);
+        document.getElementById("wb-cand-select").value = String(APP.selectedCandIdx);
+        renderWorkbench();
+      }));
+    }
+
     document.getElementById("wb-kpis").innerHTML = `
       <div class="glass-panel kpi-box"><div class="kpi-k">Target</div><div class="kpi-v">${star_data.label}</div></div>
       <div class="glass-panel kpi-box"><div class="kpi-k">Cadences</div><div class="kpi-v">${Number(star_data.n_points).toLocaleString()}</div></div>
@@ -1737,13 +1767,15 @@
     Plotly.react("plot-wb-raw", [
       { x: raw.time, y: raw.flux, mode: "markers", marker: { size: 3, color: "rgba(148,163,184,0.55)" }, name: "Raw Flux" },
       { x: raw.time, y: raw.trend, mode: "lines", line: { color: "#f59e0b", width: 2 }, name: "Masked Biweight Trend" },
-    ], { ...PLOTLY_BASE, title: "Raw Light Curve + Transit-Safe Trend" }, PLOTLY_CFG);
+    ], plotLayout("Raw Light Curve + Transit-Safe Trend", { xaxis: { title: "Time (BJD / BTJD d)" }, yaxis: { title: "Normalized Flux" } }), PLOTLY_CFG);
 
     renderWorkbenchCleanPlot();
     if (cands.length > 0 && cands[APP.selectedCandIdx]) {
       renderWorkbenchCandidate(cands[APP.selectedCandIdx], star_key);
     } else {
-      Plotly.react("plot-wb-folded", [], { ...PLOTLY_BASE, title: mp.insufficient_evidence ? "Insufficient Evidence (No Signal Above Threshold)" : "No Transit Candidate Detected" }, PLOTLY_CFG);
+      Plotly.react("plot-wb-folded", [], plotLayout(mp.insufficient_evidence ? "Insufficient Evidence (No Signal Above Threshold)" : "No Transit Candidate Detected"), PLOTLY_CFG);
+      Plotly.react("plot-wb-bls", [], plotLayout("BLS Periodogram (No Peak Above Threshold)"), PLOTLY_CFG);
+      Plotly.react("plot-wb-residuals", [], plotLayout("Model Residuals & Odd/Even (No Signal)"), PLOTLY_CFG);
       const vp = document.getElementById("wb-verdict-pill");
       vp.textContent = mp.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : "0 SIGNALS";
       vp.className = "verdict-pill " + (mp.insufficient_evidence ? "verdict-insuff" : "");
@@ -1769,7 +1801,7 @@
     if (APP.detrendMode !== "naive" && sd.clean_series) {
       traces.push({ x: sd.clean_series.time, y: sd.clean_series.flux, mode: "markers", marker: { size: 3, color: "rgba(56,189,248,0.75)" }, name: "KYBER Safe" });
     }
-    Plotly.react("plot-wb-clean", traces, { ...PLOTLY_BASE, title: "Detrended Flux Comparison" }, PLOTLY_CFG);
+    Plotly.react("plot-wb-clean", traces, plotLayout("Detrended Flux Comparison", { xaxis: { title: "Time (d)" }, yaxis: { title: "Normalized Flux" } }), PLOTLY_CFG);
   }
 
   function renderWorkbenchCandidate(cand, starKey) {
@@ -1789,7 +1821,50 @@
       const yMin = ys.length ? Math.min(...ys) : -400, yMax = ys.length ? Math.max(...ys) : 400;
       traces.unshift({ x: gx, y: [yMin, yMax], z: [g, g], type: "heatmap", opacity: 0.45, colorscale: "Jet", showscale: false, name: "Grad-CAM" });
     }
-    Plotly.react("plot-wb-folded", traces, { ...PLOTLY_BASE, title: `Phase-Folded Transit (P = ${cand.period.toFixed(5)} d)` }, PLOTLY_CFG);
+    Plotly.react("plot-wb-folded", traces, plotLayout(`Phase-Folded Transit (P = ${cand.period.toFixed(5)} d)`, { xaxis: { title: "Orbital Phase" }, yaxis: { title: "Relative Flux (ppm)" } }), PLOTLY_CFG);
+
+    // Detailed Per-Planet Graph 1: BLS/TLS Periodogram & Harmonics
+    const bls = cand.bls_periodogram || {};
+    const bp = bls.periods || [], bpow = bls.power || [];
+    if (bp.length > 2) {
+      const maxPwr = Math.max(...bpow, 1e-6);
+      const halfP = cand.period * 0.5, dblP = cand.period * 2.0;
+      const pTraces = [
+        { x: bp, y: bpow, mode: "lines", line: { color: "#38bdf8", width: 1.6 }, fill: "tozeroy", fillcolor: "rgba(56,189,248,0.12)", name: "BLS Power" },
+        { x: [cand.period, cand.period], y: [0, maxPwr * 1.05], mode: "lines", line: { color: "#10b981", width: 2, dash: "dash" }, name: `Locked P=${cand.period.toFixed(3)} d` },
+      ];
+      if (halfP >= Math.min(...bp)) pTraces.push({ x: [halfP, halfP], y: [0, maxPwr * 0.85], mode: "lines", line: { color: "#f59e0b", width: 1.2, dash: "dot" }, name: `P/2 (${halfP.toFixed(2)} d)` });
+      if (dblP <= Math.max(...bp)) pTraces.push({ x: [dblP, dblP], y: [0, maxPwr * 0.85], mode: "lines", line: { color: "#a855f7", width: 1.2, dash: "dot" }, name: `2P (${dblP.toFixed(2)} d)` });
+      Plotly.react("plot-wb-bls", pTraces, plotLayout(
+        `Periodogram Power Spectrum (TLS SDE=${cand.sde.toFixed(1)} · BLS SDE=${Number(cand.bls_sde || cand.sde).toFixed(1)})`,
+        { xaxis: { title: "Orbital Period (days)" }, yaxis: { title: "BLS Power" } }
+      ), PLOTLY_CFG);
+    } else {
+      Plotly.react("plot-wb-bls", [], plotLayout("BLS Periodogram Unavailable"), PLOTLY_CFG);
+    }
+
+    // Detailed Per-Planet Graph 2: Transit Fit Residuals & Odd/Even Verification
+    const resX = [], resY = [];
+    if (mph.length > 2) {
+      xs.forEach((px, i) => {
+        let nearest = 1.0, bestD = 999;
+        for (let j = 0; j < mxs.length; j++) {
+          const d = Math.abs(px - mxs[j]);
+          if (d < bestD) { bestD = d; nearest = mys[j]; }
+        }
+        resX.push(px);
+        resY.push(ys[i] - nearest);
+      });
+    }
+    const rmsRes = resY.length ? Math.sqrt(resY.reduce((a, b) => a + b * b, 0) / resY.length) : 0;
+    const oeStr = `Odd ${Number(cand.depth_odd_ppm || cand.depth_ppm).toFixed(0)} vs Even ${Number(cand.depth_even_ppm || cand.depth_ppm).toFixed(0)} ppm (${Number(cand.odd_even_mismatch || 0).toFixed(2)}σ)`;
+    Plotly.react("plot-wb-residuals", [
+      { x: resX, y: resY, mode: "markers", marker: { size: 4, color: "rgba(56,189,248,0.75)" }, name: "Flux − Model Residual" },
+      { x: resX.length ? [Math.min(...resX), Math.max(...resX)] : [-0.05, 0.05], y: [0, 0], mode: "lines", line: { color: "#10b981", width: 1.5, dash: "dash" }, name: "Zero Residual" },
+    ], plotLayout(
+      `Fit Residuals (RMS=${rmsRes.toFixed(0)} ppm) · ${oeStr}`,
+      { xaxis: { title: "Orbital Phase" }, yaxis: { title: "Residual (ppm)" } }
+    ), PLOTLY_CFG);
 
     const vPill = document.getElementById("wb-verdict-pill");
     const displayVerdict = cand.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : ml.final_verdict;
@@ -1843,7 +1918,7 @@
     Plotly.react("plot-wb-shap", [{
       type: "bar", orientation: "h", x: sh.map(x => x[1]), y: sh.map(x => x[0]),
       marker: { color: sh.map(x => x[1] >= 0 ? "#10b981" : "#ef4444") },
-    }], { ...PLOTLY_BASE, title: "SHAP Feature Drivers", margin: { l: 125, r: 16, t: 36, b: 36 } }, PLOTLY_CFG);
+    }], plotLayout("SHAP Feature Drivers", { margin: { l: 125, r: 16, t: 36, b: 36 } }), PLOTLY_CFG);
 
     document.getElementById("wb-dl-html").href = `/api/star/${encodeURIComponent(starKey)}/report?cand_idx=${cand.candidate_index}`;
     document.getElementById("wb-dl-json").onclick = () => downloadBlob(JSON.stringify(cand, null, 2), `${starKey}_cand${cand.candidate_index}.json`, "application/json");
@@ -1950,16 +2025,16 @@
     Plotly.react("plot-sb-raw", [
       { x: raw.time, y: raw.flux, mode: "markers", marker: { size: 3, color: "rgba(148,163,184,0.5)" }, name: "Attacked Raw Flux" },
       { x: cln.time, y: cln.flux, mode: "markers", marker: { size: 3, color: "rgba(56,189,248,0.75)" }, name: "KYBER Cleaned" },
-    ], { ...PLOTLY_BASE, title: "Perturbed Input vs. Transit-Safe Cleaned Flux" }, PLOTLY_CFG);
+    ], plotLayout("Perturbed Input vs. Transit-Safe Cleaned Flux"), PLOTLY_CFG);
 
     if (m && m.folded) {
       const f = m.folded;
       Plotly.react("plot-sb-folded", [
         { x: f.phase, y: (f.flux || []).map(v => (v - 1) * 1e6), mode: "markers", marker: { size: 3, color: "rgba(148,163,184,0.5)" }, name: "Folded Flux" },
         { x: f.model_phase, y: (f.model_flux || []).map(v => (v - 1) * 1e6), mode: "lines", line: { color: "#f59e0b", width: 2.5 }, name: "batman Fit" },
-      ], { ...PLOTLY_BASE, title: `Recovered Transit (P=${m.period.toFixed(4)} d · Score ${m.calibrated_score.toFixed(1)})`, xaxis: { range: [-0.08, 0.08] } }, PLOTLY_CFG);
+      ], plotLayout(`Recovered Transit (P=${m.period.toFixed(4)} d · Score ${m.calibrated_score.toFixed(1)})`, { xaxis: { range: [-0.08, 0.08] } }), PLOTLY_CFG);
     } else {
-      Plotly.react("plot-sb-folded", [], { ...PLOTLY_BASE, title: "No Transit Recovered Above SDE ≥ 7.5" }, PLOTLY_CFG);
+      Plotly.react("plot-sb-folded", [], plotLayout("No Transit Recovered Above SDE ≥ 7.5"), PLOTLY_CFG);
     }
   }
 
@@ -2003,30 +2078,30 @@
     `;
     Plotly.react("plot-pr-curve", [
       { x: koi.pr_curve.recall, y: koi.pr_curve.precision, mode: "lines", fill: "tozeroy", line: { color: "#38bdf8", width: 2.5 }, name: `PR-AUC ${koi.pr_auc.toFixed(4)}` },
-    ], { ...PLOTLY_BASE, title: "Held-Out KOI Precision-Recall Curve", xaxis: { title: "Recall" }, yaxis: { title: "Precision", range: [0, 1.05] } }, PLOTLY_CFG);
+    ], plotLayout("Held-Out KOI Precision-Recall Curve", { xaxis: { title: "Recall" }, yaxis: { title: "Precision", range: [0, 1.05] } }), PLOTLY_CFG);
 
     const cm = koi.confusion_matrix;
     Plotly.react("plot-pr-cm", [{
       type: "heatmap", z: cm, x: ["FP (0)", "Planet (1)"], y: ["FP (0)", "Planet (1)"],
       text: cm.map(r => r.map(String)), texttemplate: "%{text}", showscale: false, colorscale: [[0, "#0f172a"], [1, "#38bdf8"]]
-    }], { ...PLOTLY_BASE, title: `KOI Confusion Matrix (n=${koi.meta.n_test})` }, PLOTLY_CFG);
+    }], plotLayout(`KOI Confusion Matrix (n=${koi.meta.n_test})`), PLOTLY_CFG);
 
     Plotly.react("plot-pr-inj", [{
       type: "heatmap", z: inj.recovery_matrix, x: inj.periods_days.map(p => `${p}d`), y: inj.depths_ppm.map(d => `${d}ppm`),
       colorscale: [[0, "#7f1d1d"], [1, "#059669"]], showscale: false
-    }], { ...PLOTLY_BASE, title: `10×10 Synthetic Injection-Recovery (${(100 * inj.recovery_rate_snr_ge_7_1).toFixed(1)}% at SNR ≥ 7.1)` }, PLOTLY_CFG);
+    }], plotLayout(`10×10 Synthetic Injection-Recovery (${(100 * inj.recovery_rate_snr_ge_7_1).toFixed(1)}% at SNR ≥ 7.1)`), PLOTLY_CFG);
 
     const uk = uns.kepler, ut = uns.tess, mN = ["PR-AUC", "Precision", "Recall", "F1"];
     Plotly.react("plot-pr-missions", [
       { type: "bar", name: `Unseen Kepler (n=${uk.n_stars})`, x: mN, y: [uk.pr_auc, uk.precision, uk.recall, uk.f1], marker: { color: "#38bdf8" } },
       { type: "bar", name: `Unseen TESS (n=${ut.n_stars})`, x: mN, y: [ut.pr_auc, ut.precision, ut.recall, ut.f1], marker: { color: "#10b981" } },
-    ], { ...PLOTLY_BASE, barmode: "group", title: "Unseen Raw Light-Curve Generalization", yaxis: { range: [0, 1.1] } }, PLOTLY_CFG);
+    ], plotLayout("Unseen Raw Light-Curve Generalization", { barmode: "group", yaxis: { range: [0, 1.1] } }), PLOTLY_CFG);
 
     const fpEnts = [...Object.entries(uk.fp_rejection_by_category).map(([k, v]) => [`Kepler: ${k}`, 100 * v.rejection_rate]),
                     ...Object.entries(ut.fp_rejection_by_category).map(([k, v]) => [`TESS: ${k}`, 100 * v.rejection_rate])];
     Plotly.react("plot-pr-fp", [{
       type: "bar", orientation: "h", x: fpEnts.map(x => x[1]), y: fpEnts.map(x => x[0]), marker: { color: "#f59e0b" }
-    }], { ...PLOTLY_BASE, title: "Unseen FP Rejection Rate (%)", xaxis: { range: [0, 105] }, margin: { l: 165, r: 16, t: 36, b: 36 } }, PLOTLY_CFG);
+    }], plotLayout("Unseen FP Rejection Rate (%)", { xaxis: { range: [0, 105] }, margin: { l: 165, r: 16, t: 36, b: 36 } }), PLOTLY_CFG);
 
     const misses = (uns.per_star_results || []).filter(r => Number(r.label) !== Number(r.star_pred));
     document.getElementById("pr-misses-table").innerHTML = `
@@ -2069,7 +2144,7 @@
       Plotly.react("plot-pr-cal", [
         { x: [0, 1], y: [0, 1], mode: "lines", line: { dash: "dash", color: "#64748b", width: 1.5 }, name: "Perfect Calibration" },
         { x: xsC, y: ysC, mode: "lines+markers", line: { color: "#38bdf8", width: 2.5 }, marker: { size: 7, color: "#10b981" }, name: "KYBER Isotonic" },
-      ], { ...PLOTLY_BASE, title: "10-Bin Probability Calibration Curve", xaxis: { title: "Predicted Prob", range: [0, 1] }, yaxis: { title: "Observed Fraction", range: [0, 1.05] } }, PLOTLY_CFG);
+      ], plotLayout("10-Bin Probability Calibration Curve", { xaxis: { title: "Predicted Prob", range: [0, 1] }, yaxis: { title: "Observed Fraction", range: [0, 1.05] } }), PLOTLY_CFG);
     }
 
     // Model Competition & Ablation Table
@@ -2090,8 +2165,7 @@
 
     document.getElementById("wb-cand-select").addEventListener("change", e => {
       APP.selectedCandIdx = Number(e.target.value);
-      const c = APP.starResp?.star_data?.candidates?.[APP.selectedCandIdx];
-      if (c) renderWorkbenchCandidate(c, APP.starKey);
+      renderWorkbench();
     });
     document.querySelectorAll("[data-detrend]").forEach(b => b.addEventListener("click", () => {
       APP.detrendMode = b.dataset.detrend;
