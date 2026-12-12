@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYBER | Exoplanet Signal Hunter</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/vendor/three.min.js"></script>
+  <script src="/vendor/OrbitControls.js"></script>
+  <script src="/vendor/plotly.min.js"></script>
+</head>
+<body>
+  <div class="app-frame">
+  <!-- TOP LIQUID GLASS NAVBAR -->
+  <header class="top-navbar">
+    <div class="nav-brand">
+      <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+        <path d="M14 2L25 14L14 26L3 14L14 2Z" stroke="#FFFFFF" stroke-width="1.8"/>
+        <circle cx="14" cy="14" r="3.8" fill="#38BDF8"/>
+      </svg>
+      <span class="nav-wordmark">KYBER</span>
+    </div>
+
+    <nav class="nav-pills" aria-label="Primary Spaces">
+      <button class="nav-pill active" data-view="desktop" id="nav-desktop">Desktop</button>
+      <button class="nav-pill" data-view="anatomy" id="nav-anatomy">Anatomy</button>
+      <button class="nav-pill" data-view="analysis" id="nav-analysis">Analysis</button>
+    </nav>
+
+    <div class="nav-right">
+      <select id="global-star-select" class="glass-select" aria-label="Planet Selector"></select>
+      <span class="sw3-badge">SW-3</span>
+    </div>
+  </header>
+
+  <!-- ==================== 1. DESKTOP (3D HERO + NEWS GALLERY) ==================== -->
+  <main id="view-desktop" class="view-section active">
+    <section class="hero-stage" id="hero-stage">
+      <div id="webgl-container"></div>
+      <div id="labels-layer"></div>
+
+      <div id="planet-callout">
+        <div class="callout-wrap">
+          <svg class="callout-leader" viewBox="0 0 34 26" fill="none">
+            <circle cx="3" cy="23" r="2.5" fill="#ffffff"/>
+            <path d="M4 22L16 6H34" stroke="rgba(255,255,255,0.48)" stroke-width="1.2"/>
+          </svg>
+          <div class="callout-card">
+            <div class="callout-k">TARGET</div>
+            <div class="callout-name" id="callout-name">—</div>
+            <div class="callout-sub" id="callout-sub">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-right-pills">
+        <button class="btn-pill" id="btn-hero-tour" title="Guided Tour">✦ Tour</button>
+        <button class="btn-pill" id="btn-observer" title="Observer View">👁</button>
+        <button class="btn-pill" id="btn-drawer-toggle" title="Camera, Signals &amp; Layers">⚙</button>
+      </div>
+
+      <div id="left-rail">
+        <svg width="26" height="196" viewBox="0 0 26 196" fill="none">
+          <path d="M13 6C20 42 20 154 13 190" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="3 4"/>
+          <circle cx="17.5" cy="98" r="2.5" fill="rgba(255,255,255,0.65)"/>
+        </svg>
+        <button id="btn-hero-play" title="Play / Pause">❚❚</button>
+      </div>
+
+      <div id="hero-overlay">
+        <span class="status-pill">SYSTEM STATUS &nbsp;<span class="status-dot"></span>&nbsp; NOMINAL</span>
+        <h1 class="hero-headline">
+          DETECT.<br/>
+          VET.<br/>
+          <span class="muted-line">DISCOVER.</span>
+        </h1>
+        <p class="hero-sub">
+          Transit-safe light-curve cleaning, 5 astrophysics lie-detectors, and explainable AI scoring across Kepler &amp; TESS.
+        </p>
+        <div class="hero-ctas">
+          <button class="btn-white" id="btn-hero-observer">OBSERVER VIEW &nbsp;↗</button>
+          <button class="btn-dark" id="btn-hero-anatomy">HOW IT WORKS &nbsp;✦</button>
+        </div>
+      </div>
+
+      <div id="telemetry-rail">
+        <div>
+          <div class="rail-val" id="rail-prauc">0.932</div>
+          <div class="rail-lbl">KOI PR-AUC</div>
+        </div>
+        <div>
+          <div class="rail-val" id="rail-stars">40</div>
+          <div class="rail-lbl">STARS CACHED</div>
+        </div>
+        <div>
+          <div class="rail-val" id="rail-rec">98.9%</div>
+          <div class="rail-lbl">RECOVERY</div>
+        </div>
+      </div>
+
+      <!-- Collapsible Controls & Pins Drawer -->
+      <aside class="glass-panel closed" id="controls-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:10.5px; font-weight:700; letter-spacing:0.08em; font-family:var(--font-mono);" id="hdr-star-title">CONTROLS &amp; GATES</span>
+          <button class="btn-pill" id="btn-drawer-close" style="padding:2px 8px; font-size:10px;">✕</button>
+        </div>
+        <div style="display:flex; gap:5px; margin-top:8px;">
+          <button class="btn-pill" id="btn-reset" style="flex:1; padding:4px 6px; font-size:10px;">Reset</button>
+          <button class="btn-pill" id="btn-top" style="flex:1; padding:4px 6px; font-size:10px;">Top-Down</button>
+          <button class="btn-pill" id="btn-edge" style="flex:1; padding:4px 6px; font-size:10px;">Edge-On</button>
+        </div>
+        <div class="drawer-sec-title">Detected Signals (Click to Fly-To)</div>
+        <div id="planets-list"></div>
+        <div class="drawer-sec-title">Display Layers</div>
+        <label class="toggle-row"><span>Orbit Lines</span><input type="checkbox" id="chk-orbits" checked /></label>
+        <label class="toggle-row"><span>Habitable Zone</span><input type="checkbox" id="chk-hz" checked /></label>
+        <label class="toggle-row"><span>Planet &amp; HZ Labels</span><input type="checkbox" id="chk-labels" /></label>
+        <label class="toggle-row"><span>Show All Pins</span><input type="checkbox" id="chk-pins" /></label>
+        <label class="toggle-row"><span>Compare Solar System</span><input type="checkbox" id="chk-solarsystem" /></label>
+        <label class="toggle-row"><span>True Relative Scale</span><input type="checkbox" id="chk-truescale" /></label>
+        <label class="toggle-row"><span>Low-Power Mode</span><input type="checkbox" id="chk-lowpower" /></label>
+        <div class="drawer-sec-title">Focused Inspector</div>
+        <div id="inspector-card" style="font-size:11.5px; color:#cbd5e1;"></div>
+      </aside>
+
+      <!-- Guided Tour Banner -->
+      <div id="tour-banner" class="glass-panel">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span class="tour-step-pill" id="tour-step-lbl">TOUR · 1/4</span>
+          <span id="tour-caption" style="font-size:11.5px; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">System overview...</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="btn-pill" id="btn-tour-pause" style="padding:3px 9px;">⏸ Pause</button>
+          <button class="btn-pill" id="btn-tour-skip" style="padding:3px 9px;">⏭ Next</button>
+          <button class="btn-pill" id="btn-tour-exit" style="padding:3px 9px;">✕ Exit</button>
+        </div>
+      </div>
+
+      <!-- Bottom 4-Card Glass Dock + Observer Light Curve + Time Bar -->
+      <div class="bottom-dock">
+        <div id="cmd-dock">
+          <div class="dock-card">
+            <div class="dock-hdr"><span>PIPELINE STATUS</span><span id="card1-gates">5/5 GATES</span></div>
+            <div style="display:flex; justify-content:center; align-items:center; flex:1;">
+              <svg width="128" height="58" viewBox="0 0 128 58" fill="none" style="opacity:0.9;">
+                <path d="M38 30L80 12L94 22L52 40L38 30Z" stroke="rgba(226,232,240,0.65)" stroke-width="1.2"/>
+                <path d="M52 40L94 22L94 31L52 49L52 40Z" stroke="rgba(148,163,184,0.45)" stroke-width="1"/>
+                <path d="M18 22L44 28M86 16L114 8" stroke="rgba(56,189,248,0.55)" stroke-width="1.2"/>
+                <ellipse cx="86" cy="17" rx="5" ry="7" transform="rotate(-20 86 17)" stroke="#38bdf8" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:#fff;" id="card1-star">—</div>
+                  <div style="font-size:9.5px; color:#10b981; font-family:var(--font-mono);" id="card1-status">● READY</div>
+                </div>
+                <span style="font-size:10px; color:#cbd5e1; font-family:var(--font-mono);">100%</span>
+              </div>
+              <div class="prog-track"><div class="prog-fill" style="width:100%;"></div></div>
+            </div>
+          </div>
+
+          <div class="dock-card">
+            <div class="dock-hdr"><span>FOCUSED TARGET</span><span id="card2-period-tag">—</span></div>
+            <div style="position:absolute; inset:0; background:radial-gradient(circle at 52% 22%, rgba(148,197,255,0.20), transparent 62%); pointer-events:none;"></div>
+            <div style="flex:1; display:flex; align-items:center; justify-content:center; z-index:2;">
+              <svg width="210" height="82" viewBox="0 0 210 82" fill="none">
+                <circle cx="105" cy="24" r="19" fill="url(#card2moon)" opacity="0.85"/>
+                <path d="M0 78L36 56L74 66L114 48L158 64L210 52V82H0Z" fill="rgba(12,17,28,0.88)" stroke="rgba(186,230,253,0.32)" stroke-width="1"/>
+                <defs><radialGradient id="card2moon" cx="0.32" cy="0.28"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#1e293b" stop-opacity="0.1"/></radialGradient></defs>
+              </svg>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; z-index:2;">
+              <div style="min-width:0;">
+                <div style="font-size:13px; font-weight:700; color:#fff; text-transform:uppercase;" id="card2-name">—</div>
+                <div style="font-size:10px; color:#94a3b8; margin-top:1px;" id="card2-class">—</div>
+              </div>
+              <button class="circle-icon-btn" id="btn-card2-inspect" title="Open Inspector">↗</button>
+            </div>
+          </div>
+
+          <div class="dock-card">
+            <div class="dock-hdr"><span>SYSTEM SCAN</span><span style="color:#10b981;">● LIVE</span></div>
+            <div style="flex:1; display:flex; align-items:center; justify-content:center;">
+              <canvas id="radar-canvas" width="148" height="78" style="width:148px; height:78px;"></canvas>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px;">
+              <div>
+                <div style="font-size:18px; font-weight:800; color:#fff; line-height:1; font-family:var(--font-mono);" id="card3-count">0</div>
+                <div style="font-size:8.5px; color:#94a3b8; font-family:var(--font-mono); margin-top:2px;">SIGNALS DETECTED</div>
+              </div>
+              <button class="btn-pill" id="btn-solar-card" style="padding:4px 10px; font-size:9.5px; font-weight:700;">SOLAR SCALE &nbsp;↗</button>
+            </div>
+          </div>
+
+          <div class="dock-card">
+            <div class="dock-hdr"><span>VETTING TIMELINE</span><span style="color:#cbd5e1;">ACTIVE</span></div>
+            <div class="tl-spine-wrap">
+              <div class="tl-spine-line"></div>
+              <div class="tl-item"><span class="tl-node"></span><span>Transit-Safe Biweight Clean</span><span style="color:#10b981;font-family:var(--font-mono);font-size:9px;">COMPLETE</span></div>
+              <div class="tl-item"><span class="tl-node"></span><span>Dual BLS → TLS + batman</span><span style="color:#94a3b8;font-family:var(--font-mono);font-size:9px;" id="tl-sde">FIT</span></div>
+              <div class="tl-item tl-active-card">
+                <span class="tl-node" id="tl-gate-dot" style="left:-9px;"></span>
+                <div style="min-width:0;">
+                  <div style="color:#fff;font-weight:700;font-size:10px;" id="tl-gates">5 Physics Gates · 5/5 PASS</div>
+                  <div style="color:#94a3b8;font-size:9px;font-family:var(--font-mono);" id="tl-score-sub">Calibrated AI: 100/100</div>
+                </div>
+                <button class="circle-icon-btn" id="btn-tl-open" style="width:22px;height:22px;font-size:10px;">&gt;</button>
+              </div>
+              <div class="tl-item"><span class="tl-node muted"></span><span style="color:#64748b;">Catalog &amp; Audit Export</span><span style="color:#64748b;font-family:var(--font-mono);font-size:9px;">READY</span></div>
+            </div>
+          </div>
+
+          <!-- Card 5: Scroll to Explore Peek Card -->
+          <div class="dock-card scroll-peek-card" id="btn-scroll-explore">
+            <div style="font-size:9.5px; font-weight:700; letter-spacing:0.12em; color:#e2e8f0; font-family:var(--font-mono); line-height:1.45;">
+              SCROLL TO<br/>EXPLORE
+            </div>
+            <button class="circle-icon-btn" style="margin-top:8px;">↓</button>
+          </div>
+        </div>
+
+        <div id="lc-dock" class="glass-panel">
+          <div style="flex:1; min-width:0;"><canvas id="lc-canvas" width="900" height="84"></canvas></div>
+          <div class="lc-readout">
+            <div style="font-weight:700; color:#38bdf8; font-family:var(--font-mono); font-size:10.5px;">OBSERVER PHOTOMETRY</div>
+            <div id="lc-flux-txt" style="margin-top:2px;">Flux: 1.000000 (0 ppm)</div>
+            <div id="lc-event-txt" style="color:#94a3b8; margin-top:2px;">Out of transit</div>
+            <button class="btn-pill" id="btn-show-cmddock" style="margin-top:5px; padding:2px 8px; font-size:9.5px;">Show 4-Card Dock</button>
+          </div>
+        </div>
+
+        <div class="time-bar" id="time-bar" style="display:none;">
+          <div class="time-group">
+            <button class="btn-pill" id="btn-play" style="padding:2px 9px; font-size:10px;">⏸ Pause</button>
+            <button class="btn-pill" id="btn-next-transit" style="padding:2px 9px; font-size:10px;">⏭ Next Transit</button>
+            <button class="btn-pill" id="btn-dock-toggle" style="padding:2px 9px; font-size:10px;">▾ Dock</button>
+          </div>
+          <div class="time-group">
+            <span style="color:#64748b;">Speed</span>
+            <input type="range" id="speed-slider" min="0" max="100" value="78" style="width:105px;" />
+            <span id="speed-readout" style="color:#e2e8f0; font-family:var(--font-mono); min-width:105px;">12,589×</span>
+          </div>
+          <div class="time-group">
+            <span style="color:#64748b;">Phase</span>
+            <input type="range" id="phase-slider" min="0" max="1000" value="0" style="width:115px;" />
+            <span id="phase-readout" style="font-family:var(--font-mono); color:#e2e8f0;">0.000</span>
+          </div>
+          <div class="time-group" style="font-family:var(--font-mono); color:#64748b;">
+            <span>Sim <strong id="days-readout" style="color:#f8fafc;">0.00 d</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Exoplanet News Gallery -->
+    <section class="section-wrap">
+      <div class="section-hdr">
+        <div>
+          <div class="chapter-k">EXOPLANET DISPATCH · NASA &amp; KYBER HIGHLIGHTS</div>
+          <h2 style="margin:4px 0 0 0; font-size:22px;">Featured Benchmarks &amp; False-Positive Case Studies</h2>
+        </div>
+        <button class="btn-pill" id="btn-news-to-anatomy">Learn How Transits Work →</button>
+      </div>
+      <div class="news-grid" id="news-gallery"></div>
+    </section>
+  </main>
+
+  <!-- ==================== 2. ANATOMY OF A TRANSIT (5-CHAPTER LEARNING SIMULATOR) ==================== -->
+  <section id="view-anatomy" class="view-section">
+    <div class="anatomy-shell">
+      <aside class="glass-panel anatomy-rail" id="anatomy-rail">
+        <div class="chapter-k" style="margin-bottom:10px;">ANATOMY OF A TRANSIT</div>
+        <div class="rail-step active" data-target="ch1"><span class="rail-num">01</span><span>The Transit Shadow</span></div>
+        <div class="rail-step" data-target="ch2"><span class="rail-num">02</span><span>Noisy Starlight</span></div>
+        <div class="rail-step" data-target="ch3"><span class="rail-num">03</span><span>Phase-Folding</span></div>
+        <div class="rail-step" data-target="ch4"><span class="rail-num">04</span><span>Catching Impostors</span></div>
+        <div class="rail-step" data-target="ch5"><span class="rail-num">05</span><span>Explainable AI</span></div>
+      </aside>
+
+      <div class="chapters-col">
+        <!-- CHAPTER 01 -->
+        <article class="glass-panel chapter-card" id="ch1">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 01 · GEOMETRY &amp; LIMB DARKENING</div>
+              <h2 class="chapter-title">The Transit Shadow</h2>
+              <p class="chapter-lead">When an exoplanet crosses in front of its host star, it blocks a fraction (Rp/R*)² of starlight. Limb darkening and grazing impact parameter morph the dip from U-shaped to V-shaped.</p>
+            </div>
+            <button class="btn-white" id="bridge-ch1" style="padding:8px 16px;">Inspect Real Kepler-10b Transit →</button>
+          </div>
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:12px;">
+                <span style="color:#94a3b8;">LIVE PHOTOMETRY</span>
+                <span id="ch1-bright" style="color:#38bdf8; font-weight:700;">Star Brightness: 100.00%</span>
+              </div>
+              <canvas id="ch1-canvas" class="sim-canvas" width="620" height="290"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="preset-row">
+                <button class="btn-pill active" id="ch1-play">⏸ Pause</button>
+                <button class="btn-pill" data-ch1-size="0.10">Earth (1%)</button>
+                <button class="btn-pill" data-ch1-size="0.20">Neptune (4%)</button>
+                <button class="btn-pill" data-ch1-size="0.316">Hot Jupiter (10%)</button>
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Planet Position (Phase)</span><span class="ctrl-val" id="ch1-pos-val">0.00</span></div>
+                <input type="range" id="ch1-pos" min="-120" max="120" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Radius Ratio (Rp / R*)</span><span class="ctrl-val" id="ch1-rp-val">0.12</span></div>
+                <input type="range" id="ch1-rp" min="2" max="32" value="12" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Impact Parameter b (Center → Grazing)</span><span class="ctrl-val" id="ch1-b-val">0.15</span></div>
+                <input type="range" id="ch1-b" min="0" max="92" value="15" />
+              </div>
+              <label class="toggle-row"><span>Quadratic Limb Darkening</span><input type="checkbox" id="ch1-ld" checked /></label>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 02 -->
+        <article class="glass-panel chapter-card" id="ch2">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 02 · TRANSIT-SAFE BIWEIGHT CLEANING</div>
+              <h2 class="chapter-title">Noisy Starlight &amp; Transit-Safe Cleaning</h2>
+              <p class="chapter-lead">Raw spacecraft photometry hides 180 ppm Earth-like dips beneath stellar rotation spots and photon scatter. Naive filters crush the transit core—KYBER masks it first.</p>
+            </div>
+            <button class="btn-white" id="bridge-ch2" style="padding:8px 16px;">Compare Detrending in Workbench →</button>
+          </div>
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:12px;">
+                <span style="color:#94a3b8;">FILTER SWEEP</span>
+                <span id="ch2-depth-readout" style="color:#10b981; font-weight:700;">Preserved Depth: 184.5 ppm</span>
+              </div>
+              <canvas id="ch2-canvas" class="sim-canvas" width="620" height="290"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="preset-row">
+                <button class="btn-pill" data-ch2-mode="raw">Raw Mess</button>
+                <button class="btn-pill" data-ch2-mode="naive">Naive Rolling Median (crushes dip!)</button>
+                <button class="btn-pill active" data-ch2-mode="kyber">KYBER Masked Biweight</button>
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Stellar Wobble / Starspots</span><span class="ctrl-val" id="ch2-wobble-val">1.0×</span></div>
+                <input type="range" id="ch2-wobble" min="0" max="200" value="100" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Photon Scatter</span><span class="ctrl-val" id="ch2-noise-val">60 ppm</span></div>
+                <input type="range" id="ch2-noise" min="10" max="180" value="60" />
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 03 -->
+        <article class="glass-panel chapter-card" id="ch3">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 03 · BLS → TLS PERIODOGRAM LOCK</div>
+              <h2 class="chapter-title">Phase-Folding &amp; Multi-Planet Hunting</h2>
+              <p class="chapter-lead">Drag the trial period until scattered transits across 30 days snap into alignment—driving the BLS/TLS Signal Detection Efficiency peak skyward.</p>
+            </div>
+            <button class="btn-white" id="bridge-ch3" style="padding:8px 16px;">Explore Multi-Planet Kepler-90 →</button>
+          </div>
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:12px;">
+                <span style="color:#94a3b8;">PHASE ALIGNMENT</span>
+                <span id="ch3-sde-readout" style="color:#38bdf8; font-weight:700;">BLS/TLS Peak SDE: 16.8</span>
+              </div>
+              <canvas id="ch3-canvas" class="sim-canvas" width="620" height="290"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Trial Period (True = 4.850 d)</span><span class="ctrl-val" id="ch3-per-val">4.850 d</span></div>
+                <input type="range" id="ch3-period" min="350" max="620" value="485" />
+              </div>
+              <button class="btn-white" id="ch3-snap" style="width:100%; justify-content:center;">Snap to True Period (4.850 d)</button>
+              <div style="font-size:12px; color:#94a3b8; line-height:1.45;">
+                Once the strongest planet is locked, KYBER masks its transits and repeats the search iteratively to uncover multi-planet siblings.
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 04 -->
+        <article class="glass-panel chapter-card" id="ch4">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 04 · ASTROPHYSICAL VETTING</div>
+              <h2 class="chapter-title">Catching Impostors (5 Physics Lie-Detectors)</h2>
+              <p class="chapter-lead">Eclipsing binaries can mimic exoplanet dips. KYBER's 5 physics gates inspect secondary eclipses, odd/even depth symmetry, duration vs. Kepler's 3rd law, and V-shape geometry.</p>
+            </div>
+            <button class="btn-white" id="bridge-ch4" style="padding:8px 16px;">Audit Real NASA Binary EB-Impostor-1 →</button>
+          </div>
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <canvas id="ch4-canvas" class="sim-canvas" width="620" height="290"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="preset-row">
+                <button class="btn-pill active" data-ch4-mode="planet">Real Exoplanet</button>
+                <button class="btn-pill" data-ch4-mode="secondary">Eclipsing Binary (Phase 0.5)</button>
+                <button class="btn-pill" data-ch4-mode="oddeven">Alternating Odd/Even</button>
+                <button class="btn-pill" data-ch4-mode="vshape">Grazing V-Shape</button>
+              </div>
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-family:var(--font-mono); margin-bottom:6px;">REAL-TIME PHYSICS GATES</div>
+                <div class="gate-pill-row" id="ch4-gates"></div>
+              </div>
+              <div id="ch4-verdict-box" style="font-size:12.5px; color:#cbd5e1;"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 05 -->
+        <article class="glass-panel chapter-card" id="ch5">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 05 · 1D-CNN GRAD-CAM &amp; SHAP</div>
+              <h2 class="chapter-title">Explainable AI &amp; Calibrated Confidence</h2>
+              <p class="chapter-lead">A PyTorch 1D-CNN highlights transit ingress/egress via Grad-CAM, fused with 8 physics features inside an isotonic-calibrated XGBoost model (0–100 confidence, zero NASA catalog flags).</p>
+            </div>
+          </div>
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <canvas id="ch5-canvas" class="sim-canvas" width="620" height="290"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="preset-row">
+                <button class="btn-pill active" data-ch5-mode="planet">Confirmed U-Transit (98/100)</button>
+                <button class="btn-pill" data-ch5-mode="eb">EB Impostor (4/100)</button>
+              </div>
+              <div id="ch5-shap-bars" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- FINAL CTA BANNER -->
+        <div class="glass-panel cta-banner">
+          <div>
+            <div class="chapter-k">REAL SPACECRAFT TELEMETRY</div>
+            <h2 style="margin:4px 0 0 0; font-size:24px;">READY FOR REAL SPACECRAFT DATA?</h2>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-white" id="cta-open-wb">Open Vetting Workbench →</button>
+            <button class="btn-dark" id="cta-open-triage">Open 40-Star Triage Queue →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. ANALYSIS WORKSPACE (4 REAL-DATA TOOLS) ==================== -->
+  <section id="view-analysis" class="view-section">
+    <div class="analysis-shell">
+      <div class="sub-nav" id="analysis-subnav">
+        <button class="nav-pill active" data-sub="workbench" id="sub-workbench">Vetting Workbench</button>
+        <button class="nav-pill" data-sub="triage" id="sub-triage">Triage Queue</button>
+        <button class="nav-pill" data-sub="sandbox" id="sub-sandbox">Planet Sandbox</button>
+        <button class="nav-pill" data-sub="proof" id="sub-proof">Model &amp; Proof</button>
+      </div>
+
+      <!-- SUB-VIEW 1: VETTING WORKBENCH -->
+      <div id="pane-workbench" class="sub-pane active">
+        <div class="glass-panel wb-toolbar">
+          <div>
+            <div class="chapter-k" id="wb-star-meta">TARGET TELEMETRY</div>
+            <h3 style="margin:2px 0 0 0;" id="wb-star-title">Kepler-10</h3>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <select id="wb-cand-select" class="glass-select"></select>
+            <button class="btn-pill" id="wb-rerun-btn">↻ Re-run Live Pipeline</button>
+            <label class="btn-pill" style="cursor:pointer;">
+              ⬆ Upload CSV
+              <input type="file" id="wb-csv-input" accept=".csv" style="display:none;" />
+            </label>
+            <button class="btn-pill" id="wb-blind-reveal-btn" style="display:none;">Reveal Ground Truth vs KYBER Verdict</button>
+          </div>
+        </div>
+
+        <div id="wb-blind-box" class="glass-panel" style="display:none; padding:12px 16px; margin-bottom:14px;"></div>
+
+        <div class="kpi-strip-4" id="wb-kpis"></div>
+
+        <div class="plot-grid-2">
+          <div class="glass-panel plot-card">
+            <div id="plot-wb-raw" style="height:310px;"></div>
+          </div>
+          <div class="glass-panel plot-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <div style="display:flex; gap:6px;">
+                <button class="btn-pill active" data-detrend="overlay">Overlay</button>
+                <button class="btn-pill" data-detrend="kyber">KYBER Safe</button>
+                <button class="btn-pill" data-detrend="naive">Naive Median</button>
+              </div>
+              <span id="wb-depth-pres" style="font-size:11px; color:#38bdf8; font-family:var(--font-mono);"></span>
+            </div>
+            <div id="plot-wb-clean" style="height:285px;"></div>
+          </div>
+        </div>
+
+        <div class="glass-panel plot-card" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-size:12px; font-weight:700;">Phase-Folded Transit &amp; 1D-CNN Grad-CAM</span>
+            <label class="toggle-row" style="gap:8px; margin:0;"><span>Grad-CAM Overlay</span><input type="checkbox" id="wb-gradcam-chk" checked /></label>
+          </div>
+          <div id="plot-wb-folded" style="height:320px;"></div>
+        </div>
+
+        <div class="audit-grid">
+          <div class="glass-panel" style="padding:16px 18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h3 style="margin:0;">Candidate Audit Card</h3>
+              <span id="wb-verdict-pill" class="verdict-pill verdict-planet">PLANET CANDIDATE</span>
+            </div>
+            <div id="wb-audit-metrics"></div>
+            <h4 style="margin:14px 0 8px 0; font-size:13px; color:#38bdf8;">Derived Physical Properties</h4>
+            <div id="wb-phys-props"></div>
+            <h4 style="margin:14px 0 8px 0; font-size:13px; color:#38bdf8;">5 Astrophysics Vetting Gates</h4>
+            <div id="wb-gates-list"></div>
+          </div>
+
+          <div class="glass-panel" style="padding:16px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div id="plot-wb-gauge" style="height:210px;"></div>
+              <div id="plot-wb-shap" style="height:280px;"></div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+              <a id="wb-dl-html" class="btn-white" style="padding:8px 14px;" href="#" download>📄 Download Full Audit Report (HTML)</a>
+              <button class="btn-pill" id="wb-dl-json">Download JSON</button>
+              <button class="btn-pill" id="wb-dl-csv">Download CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 2: TRIAGE QUEUE -->
+      <div id="pane-triage" class="sub-pane">
+        <div class="glass-panel wb-toolbar">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <select id="tr-batch-select" class="glass-select">
+              <option value="Full Cached Survey Batch (40 stars: 5 Core + 35 Unseen)">Full Cached Survey Batch (40 stars)</option>
+              <option value="Core Benchmark Stars (5 stars)">Core Benchmark Stars (5 stars)</option>
+              <option value="Unseen Held-Out Validation Set (35 stars)">Unseen Held-Out Validation Set (35 stars)</option>
+            </select>
+            <div style="display:flex; gap:6px;" id="tr-verdict-pills">
+              <button class="btn-pill active" data-tv="PLANET CANDIDATE">PLANET CANDIDATE</button>
+              <button class="btn-pill active" data-tv="NEEDS REVIEW">NEEDS REVIEW</button>
+              <button class="btn-pill active" data-tv="LIKELY FALSE POSITIVE">LIKELY FALSE POSITIVE</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="font-size:11.5px; color:#94a3b8;">Min Score: <strong id="tr-minscore-val" style="color:#fff;font-family:var(--font-mono);">0</strong></span>
+            <input type="range" id="tr-minscore" min="0" max="100" step="5" value="0" />
+            <button class="btn-pill" id="tr-dl-csv">Download CSV</button>
+          </div>
+        </div>
+        <div class="kpi-strip" id="tr-kpis"></div>
+        <div class="glass-panel" style="padding:12px;">
+          <div style="font-size:11.5px; color:#94a3b8; margin-bottom:8px;">Click any row to inspect that star in Vetting Workbench (or use Jump buttons).</div>
+          <div class="table-wrap">
+            <table class="kyber-table" id="tr-table">
+              <thead>
+                <tr>
+                  <th>Star ID</th><th>Mission</th><th>Period (d)</th><th>Depth (ppm)</th><th>Dur (hr)</th>
+                  <th>Size Class</th><th>SNR</th><th>Score</th><th>KYBER Verdict</th><th>Top Flag / Reason</th>
+                  <th>NASA Disposition</th><th>Agrees</th><th>Jump</th>
+                </tr>
+              </thead>
+              <tbody id="tr-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3: PLANET SANDBOX -->
+      <div id="pane-sandbox" class="sub-pane">
+        <div class="glass-panel wb-toolbar">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+            <div>
+              <div style="font-size:10px; color:#94a3b8; font-family:var(--font-mono);">BASELINE STAR</div>
+              <select id="sb-star" class="glass-select" style="margin-top:4px;">
+                <option value="Kepler-10">Kepler-10</option>
+                <option value="Kepler-90">Kepler-90</option>
+                <option value="TOI-700">TOI-700</option>
+                <option value="EB-Impostor-1">EB-Impostor-1</option>
+                <option value="EB-Impostor-2">EB-Impostor-2</option>
+              </select>
+            </div>
+            <div style="min-width:150px;">
+              <div style="font-size:11px;">Depth: <strong id="sb-depth-val" style="font-family:var(--font-mono);">1200 ppm</strong></div>
+              <input type="range" id="sb-depth" min="100" max="5000" step="50" value="1200" style="width:100%;" />
+            </div>
+            <div style="min-width:150px;">
+              <div style="font-size:11px;">Period: <strong id="sb-period-val" style="font-family:var(--font-mono);">5.50 d</strong></div>
+              <input type="range" id="sb-period" min="1.5" max="25.0" step="0.25" value="5.5" style="width:100%;" />
+            </div>
+            <div style="min-width:150px;">
+              <div style="font-size:11px;">Impact b: <strong id="sb-b-val" style="font-family:var(--font-mono);">0.25</strong></div>
+              <input type="range" id="sb-b" min="0" max="0.92" step="0.02" value="0.25" style="width:100%;" />
+            </div>
+          </div>
+          <button class="btn-white" id="sb-run-btn">Inject &amp; Run KYBER →</button>
+        </div>
+        <div id="sb-results-area" class="glass-panel" style="padding:18px; color:#94a3b8;">
+          Configure synthetic batman transit parameters above and click <strong>Inject &amp; Run KYBER →</strong>.
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 4: MODEL & PROOF -->
+      <div id="pane-proof" class="sub-pane">
+        <div class="kpi-strip-4" id="pr-kpis"></div>
+        <div class="glass-panel" id="pr-transparency-note" style="padding:12px 16px; margin-bottom:14px; font-size:12.5px; color:#cbd5e1;"></div>
+        <div class="plot-grid-2">
+          <div class="glass-panel plot-card"><div id="plot-pr-curve" style="height:330px;"></div></div>
+          <div class="glass-panel plot-card"><div id="plot-pr-cm" style="height:330px;"></div></div>
+        </div>
+        <div class="glass-panel plot-card" style="margin-bottom:14px;"><div id="plot-pr-inj" style="height:380px;"></div></div>
+        <div class="plot-grid-2">
+          <div class="glass-panel plot-card"><div id="plot-pr-missions" style="height:320px;"></div></div>
+          <div class="glass-panel plot-card"><div id="plot-pr-fp" style="height:320px;"></div></div>
+        </div>
+        <div class="glass-panel" style="padding:14px 16px;">
+          <h4 style="margin:0 0 8px 0;">Unseen Validation Misses &amp; Failure Analysis</h4>
+          <div class="table-wrap"><table class="kyber-table" id="pr-misses-table"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "feature_names": [
+    "snr",
+    "sde",
+    "depth_ppm",
+    "duration_ratio",
+    "odd_even_sigma",
+    "secondary_sigma",
+    "flat_bottom_fraction",
+    "beta_red_noise",
+    "cnn_prob"
+  ],
+  "koi_catalog_features": [
+    "koi_period",
+    "koi_depth",
+    "koi_duration",
+    "koi_model_snr",
+    "koi_srho",
+    "duration_ratio"
+  ],
+  "zero_catalog_flags_used": true,
+  "n_fusion_train_samples": 1790,
+  "n_real_train_stars": 50,
+  "n_total": 7587,
+  "n_train": 6041,
+  "n_test": 1546,
+  "n_unique_stars_train": 5312,
+  "n_unique_stars_test": 1329,
+  "positive_rate_train": 0.3577222314186393,
+  "positive_rate_test": 0.3796895213454075
+}
