@@ -109,7 +109,7 @@
       solarCompare: false, trueScale: false, lowPower: false,
       showOrbits: true, showLabels: false, showHZ: true, showPins: false,
       dockVisible: true, flyTargetPos: null, flyTargetLook: null,
-      speedDaysPerSec: 0.145, selectedPin: null,
+      speedDaysPerSec: 0.0366, selectedPin: null,
       tourActive: false, tourPaused: false, tourStep: 0, tourElapsed: 0,
     },
     HERO_LOOK_AT: null, HERO_CAM_POS: null,
@@ -790,7 +790,7 @@
       const rOrb = Number(p.scene_orbit_radius || 6);
       const yB = Number(p.impact_parameter || 0) * 2.6 * 0.85 * Math.cos(ang);
       ent.mesh.position.set(rOrb * Math.sin(ang), yB, rOrb * Math.cos(ang));
-      ent.mesh.rotation.y += dt * 0.22;
+      ent.mesh.rotation.y += dt * 0.12;
       if (ent.ebHalo) ent.ebHalo.lookAt(D3D.camera.position);
       if (ei === 0 && D3D.isBinarySystem) {
         const bx = -0.95 * Math.sin(ang), bz = -0.95 * Math.cos(ang);
