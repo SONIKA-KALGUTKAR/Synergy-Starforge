@@ -197,6 +197,21 @@
     return new THREE.CanvasTexture(c);
   }
 
+  function starSeedFromId(str) {
+    let h = 2166136261;
+    const s = String(str || "KYBER");
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) % 10000;
+  }
+
+  function spectralProfileFromTeff(teff) {
+    const t = Number(teff || 5778);
+    if (t < 3900) return { color: "#ff5a2a", spotColor: "#450a0a", spotStrength: 0.52, granScale: 2.5, cInner: "#ff6b35", cOuter: "#dc2626", cScale: 0.72 };
+    if (t < 5200) return { color: "#ffb35c", spotColor: "#7c2d12", spotStrength: 0.32, granScale: 3.1, cInner: "#fb923c", cOuter: "#f59e0b", cScale: 0.88 };
+    if (t < 6000) return { color: "#fff1c7", spotColor: "#b45309", spotStrength: 0.16, granScale: 3.8, cInner: "#fde68a", cOuter: "#60a5fa", cScale: 1.00 };
+    return { color: "#e6f0ff", spotColor: "#93c5fd", spotStrength: 0.08, granScale: 4.8, cInner: "#dbeafe", cOuter: "#38bdf8", cScale: 1.24 };
+  }
+
   function initDesktop3D() {
     if (D3D.initialized) return;
     D3D.initialized = true;
@@ -204,8 +219,8 @@
     const w = container.clientWidth || 1280;
     const h = container.clientHeight || 760;
 
-    D3D.HERO_LOOK_AT = new THREE.Vector3(-1.2, -0.3, 0.0);
-    D3D.HERO_CAM_POS = new THREE.Vector3(-1.2, 1.2, 22.0);
+    D3D.HERO_LOOK_AT = new THREE.Vector3(-2.6, 0.0, 0.0);
+    D3D.HERO_CAM_POS = new THREE.Vector3(-2.6, 7.6, 20.5);
     D3D.scene = new THREE.Scene();
     D3D.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 2000);
     D3D.camera.position.copy(D3D.HERO_CAM_POS);
@@ -236,19 +251,33 @@
     rimLight.position.set(-18, 12, -22);
     D3D.scene.add(rimLight);
 
-    D3D.starUniforms = { uTime: { value: 0 }, uColor: { value: new THREE.Color("#fff1c7") }, uDim: { value: 1.0 } };
+    D3D.starUniforms = {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color("#fff1c7") },
+      uSpotColor: { value: new THREE.Color("#b45309") },
+      uSpotStrength: { value: 0.16 },
+      uGranScale: { value: 3.8 },
+      uSeed: { value: 1.0 },
+      uDim: { value: 1.0 },
+    };
     const starMat = new THREE.ShaderMaterial({
       uniforms: D3D.starUniforms,
       vertexShader: `varying vec3 vNormal; varying vec3 vViewPos; varying vec3 vPos;
         void main(){ vPos=position; vec4 mv=modelViewMatrix*vec4(position,1.0); vViewPos=-mv.xyz; vNormal=normalize(normalMatrix*normal); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uDim; varying vec3 vNormal; varying vec3 vViewPos; varying vec3 vPos;
+      fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform vec3 uSpotColor; uniform float uSpotStrength; uniform float uGranScale; uniform float uSeed; uniform float uDim;
+        varying vec3 vNormal; varying vec3 vViewPos; varying vec3 vPos;
         float hash(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float noise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
           return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
                      mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
         void main(){ vec3 N=normalize(vNormal), V=normalize(vViewPos); float mu=clamp(dot(N,V),0.0,1.0);
-          float ld=1.0-0.42*(1.0-mu)-0.18*pow(1.0-mu,2.0); float gran=0.88+0.18*noise(vPos*3.8+vec3(uTime*0.18,-uTime*0.12,uTime*0.09));
-          float rim=pow(1.0-mu,2.4)*0.25; gl_FragColor=vec4((uColor*ld*gran+uColor*rim)*(1.22*uDim),1.0); }`
+          float ld=1.0-0.44*(1.0-mu)-0.18*pow(1.0-mu,2.0);
+          vec3 sp=vPos*uGranScale+vec3(uSeed*0.13,uSeed*0.29,uSeed*0.07);
+          float gran=0.84+0.26*noise(sp+vec3(uTime*0.18,-uTime*0.12,uTime*0.09));
+          float spotNoise=noise(vPos*1.45+vec3(uSeed*0.41,uSeed*0.17,0.0));
+          float spotMask=smoothstep(0.68-uSpotStrength*0.35, 0.84, spotNoise)*uSpotStrength;
+          vec3 surf=mix(uColor*ld*gran, uSpotColor*ld, spotMask);
+          float rim=pow(1.0-mu,2.3)*0.28; gl_FragColor=vec4((surf+uColor*rim)*(1.22*uDim),1.0); }`
     });
     D3D.starMesh = new THREE.Mesh(new THREE.SphereGeometry(2.6, 48, 36), starMat);
     D3D.scene.add(D3D.starMesh);
@@ -281,19 +310,22 @@
     D3D.orbitGroup = new THREE.Group(); D3D.scene.add(D3D.orbitGroup);
     D3D.solarGroup = new THREE.Group(); D3D.solarGroup.visible = false; D3D.scene.add(D3D.solarGroup);
 
-    // Cinematic Backlit Hero Exoplanet Showcase (matches NOVA reference)
+    // Optional Cinematic Backlit Crescent Showcase (toggleable via #btn-showcase-toggle)
+    D3D.ORBITAL_LOOK_AT = D3D.HERO_LOOK_AT.clone();
+    D3D.ORBITAL_CAM_POS = D3D.HERO_CAM_POS.clone();
+    D3D.SHOWCASE_LOOK_AT = new THREE.Vector3(-1.2, -0.3, 0.0);
+    D3D.SHOWCASE_CAM_POS = new THREE.Vector3(-1.2, 1.2, 22.0);
     D3D.heroGroup = new THREE.Group();
+    D3D.heroGroup.visible = false;
     D3D.scene.add(D3D.heroGroup);
 
-    const heroTex = makeEarthTexture();
     const heroPlanetMat = new THREE.MeshStandardMaterial({
-      map: heroTex, roughness: 0.56, metalness: 0.08, emissive: new THREE.Color(0x06101c), emissiveIntensity: 0.42,
+      map: makeEarthTexture(), roughness: 0.56, metalness: 0.08, emissive: new THREE.Color(0x06101c), emissiveIntensity: 0.42,
     });
     D3D.heroPlanetMesh = new THREE.Mesh(new THREE.SphereGeometry(6.1, 48, 36), heroPlanetMat);
     D3D.heroPlanetMesh.position.set(3.9, 0.35, 1.2);
     D3D.heroGroup.add(D3D.heroPlanetMesh);
 
-    // Atmospheric Fresnel Crescent Rim Glow
     const atmosMat = new THREE.ShaderMaterial({
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide,
       uniforms: { uGlowColor: { value: new THREE.Color(0xe0f2fe) } },
@@ -304,7 +336,6 @@
     atmosMesh.position.copy(D3D.heroPlanetMesh.position);
     D3D.heroGroup.add(atmosMesh);
 
-    // Sweeping Diagonal Orbit Ring + Foreground Moon + Ringed Background Planet
     const ringPts = [];
     for (let i = 0; i <= 160; i++) {
       const a = (i / 160) * Math.PI * 2;
@@ -341,7 +372,7 @@
     const heroBackLight = new THREE.PointLight(0xfffbeb, 8.8, 95, 0.5);
     heroBackLight.position.set(-2.5, 5.2, -5.5);
     D3D.heroGroup.add(heroBackLight);
-    D3D.heroShowcase = true;
+    D3D.heroShowcase = false;
 
     wireDesktopControls();
     window.addEventListener("resize", onDesktopResize);
@@ -370,8 +401,29 @@
     document.getElementById("rail-rec").textContent = TELEM.recovery;
     document.getElementById("hdr-star-title").textContent = `${STAR.name} · ${PLANETS.length} Signals`;
 
-    D3D.starUniforms.uColor.value.set(STAR.star_color_hex || "#fff1c7");
-    D3D.coronaInner.material.color.set(STAR.star_color_hex || "#fff1c7");
+    const sp = spectralProfileFromTeff(STAR.teff_k);
+    const seed = starSeedFromId(STAR.catalog_id || STAR.name || APP.starKey);
+    D3D.starUniforms.uColor.value.set(sp.color);
+    D3D.starUniforms.uSpotColor.value.set(sp.spotColor);
+    D3D.starUniforms.uSpotStrength.value = sp.spotStrength;
+    D3D.starUniforms.uGranScale.value = sp.granScale;
+    D3D.starUniforms.uSeed.value = seed;
+    D3D.starUniforms.uDim.value = 1.0;
+
+    const starScale = Math.max(0.68, Math.min(1.45, Math.pow(Number(STAR.r_star_solar || 1.0), 0.35)));
+    D3D.starMesh.scale.setScalar(starScale);
+    D3D.coronaInner.material.map = makeCoronaTexture(sp.cInner, false);
+    D3D.coronaInner.material.color.set(sp.cInner);
+    D3D.coronaInner.material.needsUpdate = true;
+    D3D.coronaInner.scale.set(2.6 * 4.4 * starScale * sp.cScale, 2.6 * 4.4 * starScale * sp.cScale, 1);
+
+    D3D.coronaOuter.material.map = makeCoronaTexture(sp.cOuter, true);
+    D3D.coronaOuter.material.color.set(sp.cOuter);
+    D3D.coronaOuter.material.needsUpdate = true;
+    D3D.coronaOuter.scale.set(2.6 * 8.2 * starScale * sp.cScale, 2.6 * 8.2 * starScale * sp.cScale, 1);
+
+    D3D.starfieldHi.rotation.set((seed % 100) * 0.031, (seed % 360) * 0.017, (seed % 47) * 0.021);
+    D3D.starfieldLo.rotation.copy(D3D.starfieldHi.rotation);
 
     // Clear previous orbits, planets, HZ, solar system
     D3D.orbitGroup.clear();
@@ -381,6 +433,8 @@
     D3D.clickableMeshes = [D3D.starMesh];
     D3D.autoPins = [];
     D3D.solarLabels = [];
+    D3D.isBinarySystem = PLANETS.some(p => p.is_eb_companion);
+    D3D.orbitGroup.rotation.set(String(STAR.name || "").includes("TOI-700") ? 0.24 : 0.0, 0.0, String(STAR.name || "").includes("TOI-700") ? 0.14 : 0.0);
 
     const hzG = new THREE.RingGeometry(STAR.hz_inner_scene || 8, STAR.hz_outer_scene || 12, 96);
     hzG.rotateX(-Math.PI / 2);
@@ -450,21 +504,17 @@
     });
 
     D3D.state.focusedIdx = PLANETS.length > 0 ? 0 : -1;
+    D3D.state.simDays = PLANETS.length > 0 ? 0.24 * Number(PLANETS[0].period_days || 1) : 0;
     D3D.state.selectedPin = null;
     D3D.state.observerMode = false;
     D3D.state.tourActive = false;
     document.getElementById("tour-banner").style.display = "none";
     document.getElementById("lc-dock").classList.remove("visible");
     if (D3D.state.dockVisible) document.getElementById("cmd-dock").classList.remove("hidden");
-    document.getElementById("btn-observer").classList.remove("btn-active");
-    document.getElementById("btn-hero-observer").classList.remove("btn-active");
+    document.getElementById("btn-observer").classList.remove("active");
+    document.getElementById("btn-hero-observer").classList.remove("active");
 
-    setHeroShowcaseMode(true);
-    if (D3D.heroPlanetMesh && PLANETS.length > 0) {
-      const p0 = PLANETS[0];
-      D3D.heroPlanetMesh.material.map = getPlanetTextureForBody(p0, 0);
-      D3D.heroPlanetMesh.material.needsUpdate = true;
-    }
+    setHeroShowcaseMode(false);
     startFlyTo(D3D.HERO_CAM_POS, D3D.HERO_LOOK_AT, false);
     renderDesktopHUD();
     rebuildOverlayNodes();
@@ -475,6 +525,10 @@
     if (D3D.heroGroup) D3D.heroGroup.visible = D3D.heroShowcase;
     if (D3D.orbitGroup) D3D.orbitGroup.visible = (!D3D.heroShowcase) && D3D.state.showOrbits;
     if (D3D.hzMesh) D3D.hzMesh.visible = (!D3D.heroShowcase) && D3D.state.showHZ;
+    if (D3D.heroShowcase && D3D.heroPlanetMesh && D3D.planetEntries.length > 0) {
+      D3D.heroPlanetMesh.material.map = getPlanetTextureForBody(D3D.planetEntries[D3D.state.focusedIdx >= 0 ? D3D.state.focusedIdx : 0].data, 0);
+      D3D.heroPlanetMesh.material.needsUpdate = true;
+    }
     if (D3D.starMesh) {
       const pos = D3D.heroShowcase ? new THREE.Vector3(0.4, 4.2, -6.2) : new THREE.Vector3(0, 0, 0);
       D3D.starMesh.position.copy(pos);
@@ -482,7 +536,12 @@
       D3D.coronaOuter.position.copy(pos);
     }
     const tb = document.getElementById("time-bar");
-    if (tb) tb.style.display = D3D.heroShowcase ? "none" : "flex";
+    if (tb) tb.style.display = D3D.state.observerMode ? "flex" : "none";
+    const sBtn = document.getElementById("btn-showcase-toggle");
+    if (sBtn) {
+      sBtn.classList.toggle("active", D3D.heroShowcase);
+      sBtn.textContent = D3D.heroShowcase ? "🛰 Orbital View" : "🪐 Showcase";
+    }
   }
 
   function startFlyTo(camPos, lookAtPos, observerFlag) {
@@ -570,6 +629,16 @@
       document.getElementById("tl-gate-dot").className = "tl-node" + (flaggedN > 0 ? " warn" : "");
       document.getElementById("tl-score-sub").textContent = `Calibrated AI: ${Number(p.calibrated_score).toFixed(0)}/100 · ${p.verdict}`;
       insp.innerHTML = `<strong>${p.name}</strong> (${p.verdict})<br/>Rp: ${phys.rp_rearth ?? "—"} R⊕ · a: ${phys.a_au ?? "—"} AU · Teq: ${phys.teq_k ?? "—"} K`;
+    } else {
+      document.getElementById("card1-gates").textContent = "0 SIGNALS";
+      document.getElementById("card2-period-tag").textContent = "—";
+      document.getElementById("card2-name").textContent = "No Transit Candidate Detected";
+      document.getElementById("card2-class").textContent = "Sub-Threshold · 0 Signals";
+      document.getElementById("tl-sde").textContent = "0 SIGNALS";
+      document.getElementById("tl-gates").textContent = "0 Signals Above SNR Threshold";
+      document.getElementById("tl-gate-dot").className = "tl-node muted";
+      document.getElementById("tl-score-sub").textContent = "Sub-threshold light curve";
+      insp.innerHTML = "No periodic transit candidates detected above SNR/SDE threshold.";
     }
   }
 
@@ -596,7 +665,16 @@
   }
 
   function wireDesktopControls() {
-    document.getElementById("btn-reset").addEventListener("click", () => { setHeroShowcaseMode(true); startFlyTo(D3D.HERO_CAM_POS, D3D.HERO_LOOK_AT, false); });
+    document.getElementById("btn-reset").addEventListener("click", () => { setHeroShowcaseMode(false); startFlyTo(D3D.ORBITAL_CAM_POS, D3D.ORBITAL_LOOK_AT, false); });
+    const scToggle = document.getElementById("btn-showcase-toggle");
+    if (scToggle) {
+      scToggle.addEventListener("click", () => {
+        const next = !D3D.heroShowcase;
+        setHeroShowcaseMode(next);
+        if (next) startFlyTo(D3D.SHOWCASE_CAM_POS, D3D.SHOWCASE_LOOK_AT, false);
+        else startFlyTo(D3D.ORBITAL_CAM_POS, D3D.ORBITAL_LOOK_AT, false);
+      });
+    }
     document.getElementById("btn-top").addEventListener("click", () => { setHeroShowcaseMode(false); startFlyTo(new THREE.Vector3(0, 52, 0.01), new THREE.Vector3(0, 0, 0), false); });
     document.getElementById("btn-edge").addEventListener("click", () => { setHeroShowcaseMode(false); startFlyTo(new THREE.Vector3(0, 0.4, 42), new THREE.Vector3(0, 0, 0), false); });
     document.getElementById("btn-observer").addEventListener("click", activateObserverView);
@@ -705,7 +783,7 @@
     D3D.starMesh.rotation.y += dt * 0.08;
     D3D.starfieldHi.rotation.y += dt * 0.004;
 
-    D3D.planetEntries.forEach(ent => {
+    D3D.planetEntries.forEach((ent, ei) => {
       const p = ent.data, per = Math.max(Number(p.period_days || 1), 1e-4);
       const ph = ((D3D.state.simDays / per) % 1 + 1) % 1;
       const ang = ph * Math.PI * 2;
@@ -714,7 +792,18 @@
       ent.mesh.position.set(rOrb * Math.sin(ang), yB, rOrb * Math.cos(ang));
       ent.mesh.rotation.y += dt * 0.22;
       if (ent.ebHalo) ent.ebHalo.lookAt(D3D.camera.position);
+      if (ei === 0 && D3D.isBinarySystem) {
+        const bx = -0.95 * Math.sin(ang), bz = -0.95 * Math.cos(ang);
+        D3D.starMesh.position.set(bx, 0, bz);
+        D3D.coronaInner.position.set(bx, 0, bz);
+        D3D.coronaOuter.position.set(bx, 0, bz);
+      }
     });
+    if (!D3D.isBinarySystem && !D3D.heroShowcase) {
+      D3D.starMesh.position.set(0, 0, 0);
+      D3D.coronaInner.position.set(0, 0, 0);
+      D3D.coronaOuter.position.set(0, 0, 0);
+    }
 
     if (D3D.state.solarCompare && D3D.earthRefMesh && D3D.planetEntries[D3D.state.focusedIdx]) {
       const fp = D3D.planetEntries[D3D.state.focusedIdx].mesh.position;
@@ -741,9 +830,7 @@
       document.getElementById("phase-readout").textContent = ph.toFixed(3);
       document.getElementById("days-readout").textContent = D3D.state.simDays.toFixed(2) + " d";
 
-      const anchorPos = (D3D.heroShowcase && D3D.heroPlanetMesh)
-        ? D3D.heroPlanetMesh.position.clone().add(new THREE.Vector3(2.2, 1.5, 2.2))
-        : ent.mesh.position;
+      const anchorPos = ent.mesh.position;
       projVec.copy(anchorPos).project(D3D.camera);
       if (projVec.z < 1) {
         const sx = (projVec.x * 0.5 + 0.5) * c.clientWidth;
@@ -754,6 +841,9 @@
       } else callout.style.display = "none";
 
       drawObserverLc(p, ph);
+    } else {
+      callout.style.display = "none";
+      D3D.starUniforms.uDim.value = 1.0;
     }
 
     D3D.overlayPool.forEach(item => {

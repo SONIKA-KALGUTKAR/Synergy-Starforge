@@ -136,10 +136,15 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   color: #f8fafc;
+  color-scheme: dark;
   border-radius: 999px;
   padding: 7px 15px;
   font-size: 12px; font-family: var(--font-sans); font-weight: 600;
   outline: none; cursor: pointer; transition: border-color 0.15s ease;
+}
+.glass-select option, .glass-select optgroup {
+  background-color: #090d16;
+  color: #f8fafc;
 }
 .glass-select:hover { border-color: rgba(56, 189, 248, 0.55); }
 .sw3-badge {
