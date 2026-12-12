@@ -450,15 +450,15 @@
               </div>
               <div class="ctrl-row">
                 <div class="ctrl-hdr"><span>Radius Ratio k = Rp / R★</span><span class="ctrl-val" id="ch1-rp-val">0.12</span></div>
-                <input type="range" id="ch1-rp" min="2" max="28" value="12" />
+                <input type="range" id="ch1-rp" min="0" max="50" value="12" />
               </div>
               <div class="ctrl-row">
                 <div class="ctrl-hdr"><span>Impact Parameter b</span><span class="ctrl-val" id="ch1-b-val">0.15</span></div>
                 <input type="range" id="ch1-b" min="0" max="105" value="15" />
               </div>
               <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Scaled Orbit a / R★ (P = 4.0 d)</span><span class="ctrl-val" id="ch1-ars-val">11.0</span></div>
-                <input type="range" id="ch1-ars" min="40" max="240" value="110" />
+                <div class="ctrl-hdr"><span id="ch1-ars-label">Scaled Orbit a / R★ (P = 4.0 d)</span><span class="ctrl-val" id="ch1-ars-val">11.0</span></div>
+                <input type="range" id="ch1-ars" min="25" max="900" value="110" />
               </div>
               <label class="toggle-row"><span>Show Quadratic Limb Darkening</span><input type="checkbox" id="ch1-ld" checked /></label>
             </div>
@@ -610,8 +610,8 @@
             </div>
             <div class="sim-controls">
               <div class="preset-row">
-                <button class="btn-pill" data-ch4-mode="live_star">Selected Star Real Flux</button>
-                <button class="btn-pill active" data-ch4-mode="clouds">Airmass + Passing Clouds</button>
+                <button class="btn-pill active" data-ch4-mode="live_star">Selected Star Real Flux</button>
+                <button class="btn-pill" data-ch4-mode="clouds">Airmass + Passing Clouds</button>
                 <button class="btn-pill" data-ch4-mode="varcomp">Variable Comp Star (Alert!)</button>
                 <button class="btn-pill" data-ch4-mode="kyber">Space Spots: KYBER Biweight</button>
                 <button class="btn-pill" data-ch4-mode="naive">Space Spots: Naive Median</button>
@@ -669,11 +669,11 @@
               </div>
               <div class="ctrl-row">
                 <div class="ctrl-hdr"><span>White Noise σ_w (ppm)</span><span class="ctrl-val" id="ch5-sw-val">600 ppm</span></div>
-                <input type="range" id="ch5-sw" min="100" max="1500" value="600" />
+                <input type="range" id="ch5-sw" min="20" max="2500" value="600" />
               </div>
               <div class="ctrl-row">
                 <div class="ctrl-hdr"><span>Correlated Red Noise σ_r (ppm)</span><span class="ctrl-val" id="ch5-sr-val">320 ppm</span></div>
-                <input type="range" id="ch5-sr" min="0" max="1200" value="320" />
+                <input type="range" id="ch5-sr" min="0" max="2500" value="320" />
               </div>
               <button class="btn-pill" id="ch5-reseed">↻ New Random Realisation</button>
             </div>
@@ -796,22 +796,22 @@
             <div class="anat-note">
               <h4>Transit Geometry &amp; Duration</h4>
               <p>Seager &amp; Mallén-Ornelas (2003) analytic chord relations linking depth <code>δ</code>, duration <code>T₁₄</code>, impact parameter <code>b</code>, and stellar density <code>ρ★</code>.</p>
-              <div class="anat-formula">δ ≈ (Rp/R★)² · ρ★ ≈ (3π / GP²) · (a/R★)³</div>
+              <div class="anat-formula" id="ch8-f1">δ ≈ (Rp/R★)² · ρ★ ≈ (3π / GP²) · (a/R★)³</div>
             </div>
             <div class="anat-note">
               <h4>Limb Darkening &amp; Transit Models</h4>
               <p>Mandel &amp; Agol (2002) quadratic limb-darkening transit light curve implemented in KYBER via <code>batman</code> and <code>transitleastsquares</code>.</p>
-              <div class="anat-formula">I(μ)/I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)²</div>
+              <div class="anat-formula" id="ch8-f2">I(μ)/I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)²</div>
             </div>
             <div class="anat-note">
               <h4>Biweight Detrending &amp; Red Noise</h4>
               <p>Hippke et al. (2019) <code>wotan</code> transit-masked biweight detrending paired with Pont et al. (2006) correlated red-noise inflation <code>β</code>.</p>
-              <div class="anat-formula">β = σ_obs(N) / (σ₁ / √N) · σ_depth,red = β · σ_depth,white</div>
+              <div class="anat-formula" id="ch8-f3">β = σ_obs(N) / (σ₁ / √N) · σ_depth,red = β · σ_depth,white</div>
             </div>
             <div class="anat-note">
               <h4>Ephemeris &amp; Vetting Pipeline</h4>
               <p>Linear ephemeris tracking (ExoClock / NASA Exoplanet Archive conventions) and KYBER's 5 physics gates + 201-bin 1D-CNN + calibrated XGBoost.</p>
-              <div class="anat-formula">T_c(E) = T₀ + E·P · σ_C(E) = √(σ_T₀² + (E·σ_P)²)</div>
+              <div class="anat-formula" id="ch8-f4">T_c(E) = T₀ + E·P · σ_C(E) = √(σ_T₀² + (E·σ_P)²)</div>
             </div>
           </div>
         </article>
