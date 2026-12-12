@@ -1140,14 +1140,6 @@
     if (dpEl) { dpEl.value = String(Math.round(ANAT.ch7.dpSec)); document.getElementById("ch7-dp-val").textContent = ANAT.ch7.dpSec.toFixed(1) + " s"; }
     if (ttvEl) { ttvEl.value = String(Math.round(ANAT.ch7.ttvMin)); document.getElementById("ch7-ttv-val").textContent = ANAT.ch7.ttvMin.toFixed(1) + " min"; }
 
-    // Bridge Buttons
-    const b1 = document.getElementById("bridge-ch1"); if (b1) b1.textContent = `Inspect ${displayStar} in Workbench →`;
-    const b2 = document.getElementById("bridge-ch2"); if (b2) b2.textContent = `Inspect ${displayStar} Fit in Workbench →`;
-    const b4 = document.getElementById("bridge-ch4"); if (b4) b4.textContent = `Compare ${displayStar} Detrending →`;
-    const b5 = document.getElementById("bridge-ch5"); if (b5) b5.textContent = `Inspect ${displayStar} Pont β →`;
-    const b6 = document.getElementById("bridge-ch6"); if (b6) b6.textContent = `Audit ${displayStar} in Workbench →`;
-    const b7 = document.getElementById("bridge-ch7"); if (b7) b7.textContent = `Explore ${displayStar} in Workbench →`;
-
     // Ch8: Formulas & Sources live star values
     const rhoStr = Number(star_meta?.density_g_cm3 || 1.41).toFixed(3);
     const f1 = document.getElementById("ch8-f1");
@@ -1421,8 +1413,6 @@
     }));
     document.getElementById("ch6-rerun").addEventListener("click", () => { ANAT.ch6.seed = Math.floor(Math.random() * 10000); ANAT_DIRTY.ch6 = true; });
     window._updateCh6Panels = updateCh6Panels;
-    const syncBtn = document.getElementById("anat-sync-btn");
-    if (syncBtn) syncBtn.addEventListener("click", syncAnatomyToStar);
     updateCh6Panels();
 
     // Ch7: O - C & TTVs
@@ -1452,15 +1442,8 @@
       ANAT.ch7.ttvMin = Number(e.target.value); syncCh7();
     });
 
-    // Direct Bridge Buttons -> Analysis Workspace (synced to active star)
-    document.getElementById("bridge-ch1").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
-    document.getElementById("bridge-ch2").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
-    document.getElementById("bridge-ch4").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
-    document.getElementById("bridge-ch5").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
-    document.getElementById("bridge-ch6").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
-    document.getElementById("bridge-ch7").addEventListener("click", () => jumpToAnalysis("workbench", APP.starKey));
-    document.getElementById("cta-open-wb").addEventListener("click", () => jumpToAnalysis("workbench"));
-    document.getElementById("cta-open-triage").addEventListener("click", () => jumpToAnalysis("triage"));
+    // Final CTA Button -> Analysis Workspace
+    document.getElementById("cta-open-wb")?.addEventListener("click", () => jumpToAnalysis("workbench"));
 
     requestAnimationFrame(animateAnatomy);
   }
