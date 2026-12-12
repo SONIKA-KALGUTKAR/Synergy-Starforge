@@ -460,40 +460,147 @@ def api_health() -> dict[str, Any]:
     }
 
 
-@app.get("/api/stars")
-def api_stars() -> dict[str, Any]:
-    stars = list(CORE_PRESETS)
+def _star_slug(star_key: str) -> str:
+    return star_key.strip().lower().replace("_", "-").replace(" ", "-")
+
+
+def _build_star_aliases(
+    key: str,
+    catalog_id: str | None,
+    kepid: int | None,
+    tic_id: int | None,
+) -> list[str]:
+    aliases: list[str] = [key, key.replace("-", " ").replace("_", " "), _star_slug(key)]
+    if kepid is not None:
+        aliases.extend([f"KIC {kepid}", f"KIC_{kepid}", f"KIC-{kepid}", str(kepid)])
+    if tic_id is not None:
+        aliases.extend([f"TIC {tic_id}", f"TIC_{tic_id}", f"TIC-{tic_id}", str(tic_id)])
+    if catalog_id:
+        aliases.append(catalog_id)
+        upper_cid = catalog_id.upper()
+        # Expand e.g. K00351.01 -> K00351, KOI-351, KOI 351, 351
+        if upper_cid.startswith("K") and "." in upper_cid:
+            stem = upper_cid.split(".", 1)[0][1:].lstrip("0") or "0"
+            aliases.extend([upper_cid.split(".", 1)[0], f"KOI-{stem}", f"KOI {stem}", f"KOI-{upper_cid.split('.', 1)[0][1:]}"])
+        elif upper_cid.startswith("TOI"):
+            stem = upper_cid.replace("TOI", "").strip().lstrip(" ").split(".", 1)[0]
+            if stem:
+                aliases.extend([f"TOI-{stem}", f"TOI {stem}"])
+    # Deduplicate preserving order
+    seen: set[str] = set()
+    out: list[str] = []
+    for a in aliases:
+        norm = a.strip()
+        if norm and norm.lower() not in seen:
+            seen.add(norm.lower())
+            out.append(norm)
+    return out
+
+
+@functools.lru_cache(maxsize=1)
+def _build_stars_catalog() -> list[dict[str, Any]]:
+    demo = _load_demo_results()
+    triage_payloads = _load_triage_cache().get("star_payloads", {})
     blind_pool = _load_benchmarks().get("unseen_generalization", {}).get("blind_demo_pool", [])
-    for entry in blind_pool:
+
+    stars: list[dict[str, Any]] = []
+    for preset in CORE_PRESETS:
+        key = preset["key"]
+        meta = resolve_star_metadata(key)
+        cands = demo.get(key, {}).get("candidates", [])
         stars.append(
             {
-                "key": entry["blind_id"],
-                "short_label": f"{entry['blind_id']} · {entry['mission']} Blind",
+                **preset,
+                "slug": _star_slug(key),
+                "catalog_id": meta.get("catalog_id"),
+                "kepid": meta.get("kepid"),
+                "tic_id": meta.get("tic_id"),
+                "spectral_class": meta.get("spectral_class"),
+                "teff_k": meta.get("teff_k"),
+                "radius_solar": meta.get("radius_solar"),
+                "signal_count": len(cands),
+                "is_unseen": False,
+                "aliases": _build_star_aliases(key, meta.get("catalog_id"), meta.get("kepid"), meta.get("tic_id")),
+            }
+        )
+
+    for entry in blind_pool:
+        key = entry["blind_id"]
+        tid = entry.get("target_id")
+        cands = triage_payloads.get(tid, {}).get("candidates", []) if tid else []
+        stars.append(
+            {
+                "key": key,
+                "slug": _star_slug(key),
+                "short_label": f"{key} · {entry['mission']} Blind",
                 "detail_label": entry["display_label"],
                 "group": "Unseen Blind Pool",
                 "mission": entry["mission"],
+                "catalog_id": "Blind Unseen",
+                "kepid": None,
+                "tic_id": None,
+                "spectral_class": None,
+                "teff_k": None,
+                "radius_solar": None,
+                "signal_count": len(cands),
+                "is_unseen": True,
+                "aliases": _build_star_aliases(key, None, None, None),
             }
         )
+
     core_keys = {s["key"] for s in CORE_PRESETS}
-    triage_payloads = _load_triage_cache().get("star_payloads", {})
     for sid in sorted(triage_payloads.keys()):
         if sid in core_keys:
             continue
         mission = "TESS" if sid.startswith("TIC_") else "Kepler"
+        meta = resolve_star_metadata(sid)
+        cands = triage_payloads.get(sid, {}).get("candidates", [])
         stars.append(
             {
                 "key": sid,
+                "slug": _star_slug(sid),
                 "short_label": f"{sid} · {mission}",
                 "detail_label": f"{sid} [{mission} · Triage Cache]",
                 "group": "Triage Batch Cache",
                 "mission": mission,
+                "catalog_id": meta.get("catalog_id"),
+                "kepid": meta.get("kepid"),
+                "tic_id": meta.get("tic_id"),
+                "spectral_class": meta.get("spectral_class"),
+                "teff_k": meta.get("teff_k"),
+                "radius_solar": meta.get("radius_solar"),
+                "signal_count": len(cands),
+                "is_unseen": True,
+                "aliases": _build_star_aliases(sid, meta.get("catalog_id"), meta.get("kepid"), meta.get("tic_id")),
             }
         )
-    return {"stars": stars}
+    return stars
+
+
+@functools.lru_cache(maxsize=1)
+def _canonical_key_map() -> dict[str, str]:
+    m: dict[str, str] = {}
+    for item in _build_stars_catalog():
+        k = item["key"]
+        m[k.lower()] = k
+        m[item["slug"]] = k
+        for al in item.get("aliases", []):
+            m.setdefault(al.lower(), k)
+    return m
+
+
+def _canonical_star_key(raw_key: str) -> str:
+    return _canonical_key_map().get(raw_key.strip().lower(), raw_key)
+
+
+@app.get("/api/stars")
+def api_stars() -> dict[str, Any]:
+    return {"stars": _build_stars_catalog()}
 
 
 @app.get("/api/star/{star_key}")
 def api_get_star(star_key: str) -> JSONResponse:
+    star_key = _canonical_star_key(star_key)
     if star_key in _ENRICHED_STAR_CACHE:
         return JSONResponse(_ENRICHED_STAR_CACHE[star_key])
     star_data, blind_entry = _resolve_star_data(star_key)
@@ -504,6 +611,7 @@ def api_get_star(star_key: str) -> JSONResponse:
 
 @app.post("/api/star/{star_key}/rerun")
 def api_rerun_star(star_key: str) -> JSONResponse:
+    star_key = _canonical_star_key(star_key)
     blind_map = _get_blind_map()
     if star_key in blind_map:
         pq_path = PROJECT_ROOT / str(blind_map[star_key]["parquet_path"])
@@ -541,6 +649,7 @@ async def api_upload_csv(file: UploadFile = File(...)) -> JSONResponse:
 
 @app.get("/api/star/{star_key}/report", response_class=HTMLResponse)
 def api_star_report(star_key: str, cand_idx: int = Query(1, ge=1)) -> HTMLResponse:
+    star_key = _canonical_star_key(star_key)
     star_data, _ = _resolve_star_data(star_key)
     cands = star_data.get("candidates", [])
     if not cands:
@@ -656,8 +765,18 @@ class StressRequest(BaseModel):
 
 @app.post("/api/stress")
 def api_stress(req: StressRequest) -> JSONResponse:
+    base_arg = req.base_star
+    if base_arg != "synthetic_quiet":
+        canon = _canonical_star_key(base_arg)
+        blind_map = _get_blind_map()
+        if canon in blind_map:
+            base_arg = str(PROJECT_ROOT / str(blind_map[canon]["parquet_path"]))
+        elif (CACHE_DIR / "validation" / f"{canon}.parquet").exists() and not (CACHE_DIR / f"{canon}.parquet").exists():
+            base_arg = str(CACHE_DIR / "validation" / f"{canon}.parquet")
+        else:
+            base_arg = canon
     res = run_stress_scenario(
-        base_star=req.base_star,
+        base_star=base_arg,
         depth_ppm=req.depth_ppm,
         period=req.period,
         impact_b=req.impact_b,

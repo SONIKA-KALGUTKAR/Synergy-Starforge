@@ -4,8 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="/styles.css?v=8" />
+  <link rel="stylesheet" href="/styles.css?v=14" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -13,22 +12,27 @@
   <div class="app-frame">
   <!-- TOP LIQUID GLASS NAVBAR -->
   <header class="top-navbar">
-    <div class="nav-brand">
+    <a class="nav-brand" href="#/" id="nav-logo" style="text-decoration:none;">
       <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
         <path d="M14 2L25 14L14 26L3 14L14 2Z" stroke="#FFFFFF" stroke-width="1.8"/>
         <circle cx="14" cy="14" r="3.8" fill="#38BDF8"/>
       </svg>
       <span class="nav-wordmark">KYBER</span>
-    </div>
+    </a>
 
-    <nav class="nav-pills" aria-label="Primary Spaces">
-      <button class="nav-pill active" data-view="desktop" id="nav-desktop">Desktop</button>
-      <button class="nav-pill" data-view="anatomy" id="nav-anatomy">Anatomy</button>
-      <button class="nav-pill" data-view="analysis" id="nav-analysis">Analysis</button>
+    <nav class="nav-pills" id="primary-nav" aria-label="Primary Spaces">
+      <a class="nav-pill active" href="#/" id="nav-home" data-route="home" style="text-decoration:none;">Home</a>
+      <a class="nav-pill" href="#/star/kepler-10" id="nav-star" data-route="star" style="text-decoration:none;">Star Details</a>
+      <a class="nav-pill" href="#/anatomy" id="nav-anatomy" data-route="anatomy" style="text-decoration:none;">Anatomy</a>
+      <a class="nav-pill" href="#/star/kepler-10/analysis" id="nav-analysis" data-route="analysis" style="text-decoration:none;">Analysis</a>
+      <span id="nav-crumb" class="nav-crumb" style="display:none;"></span>
     </nav>
 
     <div class="nav-right">
-      <select id="global-star-select" class="glass-select" aria-label="Planet Selector"></select>
+      <div class="nav-search-wrap" id="star-search-wrap">
+        <input type="search" id="star-search-input" class="glass-search" placeholder="Search or pick star (KIC, TIC, KOI...)" autocomplete="off" aria-label="Search cached stars" />
+        <div id="star-search-results" class="search-popover" role="listbox" aria-label="Star search suggestions"></div>
+      </div>
     </div>
   </header>
 
@@ -374,7 +378,41 @@
     </section>
   </main>
 
-  <!-- ==================== 2. ANATOMY OF A TRANSIT (7-CHAPTER ASTROPHYSICS MODULE) ==================== -->
+  <!-- ==================== 2. STAR PAGE (LEVEL 2: PER-STAR SYSTEM PAGE) ==================== -->
+  <section id="view-star" class="view-section">
+    <div class="star-page-shell" id="star-page-shell">
+      <div id="star-missing-box" class="glass-panel" style="display:none; padding:24px; margin-bottom:20px;"></div>
+      <div id="star-page-body">
+        <div class="glass-panel star-page-topbar" style="padding:14px 20px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div class="chapter-k" id="sp-meta-kicker">HOST STAR SYSTEM</div>
+            <h1 style="margin:4px 0 0 0; font-size:28px;" id="sp-title">Kepler-10</h1>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <a href="#/" class="btn-pill" id="sp-back-home">← Back to all stars</a>
+            <a href="#/star/kepler-10/analysis" class="btn-white" id="sp-top-analysis-cta">Check the analysis of Kepler-10 →</a>
+          </div>
+        </div>
+        <div id="star-3d-host" style="margin-bottom:24px;"></div>
+        <div id="star-overview-host" style="margin-bottom:24px;"></div>
+        <div id="star-archive-plots-host" style="margin-bottom:24px;"></div>
+        <div id="star-anatomy-host" style="margin-bottom:24px;"></div>
+        <div class="glass-panel cta-banner" id="sp-bottom-cta">
+          <div>
+            <div class="chapter-k">FULL DIAGNOSTIC ANALYSIS</div>
+            <h2 style="margin:4px 0 0 0; font-size:22px;" id="sp-cta-heading">Inspect Vetting Workbench, Triage &amp; Stress Lab</h2>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <a href="#/" class="btn-dark" id="sp-bottom-home">← Back to all stars</a>
+            <a href="#/star/kepler-10/analysis" class="btn-white" id="sp-bottom-analysis-cta">Check the analysis of Kepler-10 →</a>
+          </div>
+        </div>
+      </div>
+      <div id="an-archive-plots-host" style="margin-top:24px;"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 2B. ANATOMY OF A TRANSIT (REFERENCE MODULE) ==================== -->
   <section id="view-anatomy" class="view-section">
     <div id="anatomy-context-banner" class="glass-panel" style="max-width:1360px; margin:0 auto 14px auto; padding:10px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; font-family:var(--font-mono); font-size:11.5px;">
       <div>
@@ -820,12 +858,23 @@
           </div>
         </div>
       </div>
+      <div id="an-archive-plots-host" style="margin-top:24px;"></div>
     </div>
   </section>
 
-  <!-- ==================== 3. ANALYSIS WORKSPACE (4 REAL-DATA TOOLS) ==================== -->
+  <!-- ==================== 3. ANALYSIS WORKSPACE (LEVEL 3: PER-STAR ANALYSIS PAGE) ==================== -->
   <section id="view-analysis" class="view-section">
     <div class="analysis-shell">
+      <div class="glass-panel" id="an-star-banner" style="padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div class="chapter-k" id="an-banner-kicker">PER-STAR ANALYSIS WORKSPACE</div>
+          <h2 style="margin:2px 0 0 0; font-size:22px;" id="an-banner-title">Kepler-10</h2>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <a href="#/star/kepler-10" class="btn-pill" id="an-back-star">← Back to Kepler-10 system page</a>
+          <a href="#/" class="btn-pill" id="an-back-home">Back to Home</a>
+        </div>
+      </div>
       <div class="sub-nav" id="analysis-subnav">
         <button class="nav-pill active" data-sub="workbench" id="sub-workbench">Vetting Workbench</button>
         <button class="nav-pill" data-sub="triage" id="sub-triage">Triage Queue</button>
@@ -877,7 +926,7 @@
         <div class="glass-panel plot-card" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
             <span style="font-size:12px; font-weight:700;">Phase-Folded Transit &amp; 1D-CNN Grad-CAM</span>
-            <label class="toggle-row" style="gap:8px; margin:0;"><span>Grad-CAM Overlay</span><input type="checkbox" id="wb-gradcam-chk" checked /></label>
+            <label class="toggle-row" style="gap:8px; margin:0;"><span>Grad-CAM Overlay</span><input type="checkbox" id="wb-gradcam-chk" /></label>
           </div>
           <div id="plot-wb-folded" style="height:320px;"></div>
         </div>
@@ -942,7 +991,10 @@
         </div>
         <div class="kpi-strip" id="tr-kpis"></div>
         <div class="glass-panel" style="padding:12px;">
-          <div style="font-size:11.5px; color:#94a3b8; margin-bottom:8px;">Click any row to inspect that star in Vetting Workbench (or use Jump buttons).</div>
+          <div id="tr-scope-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:12px; color:#94a3b8;">
+            <span id="tr-scope-label">Scoped to selected star</span>
+            <button type="button" class="btn-pill" id="tr-toggle-full-btn">View Full Triage Queue →</button>
+          </div>
           <div class="table-wrap">
             <table class="kyber-table" id="tr-table">
               <thead>
@@ -1011,6 +1063,7 @@
 
       <!-- SUB-VIEW 4: MODEL & PROOF -->
       <div id="pane-proof" class="sub-pane">
+        <div class="glass-panel" id="pr-star-split-banner" style="padding:12px 16px; margin-bottom:14px; font-size:13px;"></div>
         <div class="kpi-strip-4" id="pr-kpis"></div>
         <div class="glass-panel" id="pr-transparency-note" style="padding:12px 16px; margin-bottom:14px; font-size:12.5px; color:#cbd5e1;"></div>
         <div class="plot-grid-2">
@@ -1042,24 +1095,30 @@
           <div class="table-wrap"><table class="kyber-table" id="pr-misses-table"></table></div>
         </div>
       </div>
+      <div id="an-archive-plots-host" style="margin-top:24px;"></div>
     </div>
   </section>
 
   <!-- SITE FOOTER -->
   <footer class="site-footer">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <strong style="color:#e2e8f0; letter-spacing:0.18em; font-size:11.5px;">KYBER</strong>
-      <span>· Team Synergy · StarForge SW-3 · Transit Photometry &amp; Physics Vetting</span>
+    <div style="display:flex; flex-direction:column; gap:4px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <strong style="color:#e2e8f0; letter-spacing:0.18em; font-size:11.5px;">KYBER</strong>
+        <span>· Team Synergy · Transit Photometry &amp; Physics Vetting</span>
+        <span style="color:#475569;">|</span>
+        <span style="color:#94a3b8;">Data: NASA Exoplanet Archive, MAST. Visual style inspired by the archive.</span>
+      </div>
+      <div class="credit-strip">Built with FastAPI · Three.js · Plotly · wotan · batman · transitleastsquares · PyTorch 1D-CNN · XGBoost</div>
     </div>
     <div class="footer-links">
-      <button type="button" onclick="document.getElementById('nav-desktop').click(); window.scrollTo({top:0,behavior:'smooth'});">Desktop 3D</button>
-      <button type="button" onclick="document.getElementById('nav-anatomy').click(); window.scrollTo({top:0,behavior:'smooth'});">Anatomy of a Transit</button>
-      <button type="button" onclick="document.getElementById('nav-analysis').click(); window.scrollTo({top:0,behavior:'smooth'});">Analysis Workbench</button>
-      <a href="https://www.zooniverse.org/projects?discipline=astronomy" target="_blank" rel="noopener noreferrer">Zooniverse Astronomy ↗</a>
+      <a href="#/">Home</a>
+      <a href="#/anatomy">Anatomy Reference</a>
+      <a id="footer-analysis-link" href="#/star/kepler-10/analysis">Analysis Workbench</a>
+      <button type="button" id="btn-reset-demo" class="btn-pill" style="padding:4px 12px; font-size:11px;">↻ Reset Demo</button>
     </div>
   </footer>
   </div>
 
-  <script src="/app.js?v=10" defer></script>
+  <script src="/app.js?v=15" defer></script>
 </body>
 </html>

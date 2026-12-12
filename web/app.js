@@ -6,30 +6,69 @@
     view: "desktop",
     subView: "workbench",
     starKey: "Kepler-10",
+    starSlug: "kepler-10",
     starList: [],
     starResp: null,
+    archiveSnapshot: null,
     selectedCandIdx: 0,
     detrendMode: "overlay",
     triageData: null,
     triageVerdicts: new Set(["PLANET CANDIDATE", "NEEDS REVIEW", "LIKELY FALSE POSITIVE"]),
     benchmarksData: null,
+    isRouting: false,
   };
+
+  function starKeyToSlug(keyOrMeta) {
+    if (!keyOrMeta) return "kepler-10";
+    if (typeof keyOrMeta === "object" && keyOrMeta.slug) return keyOrMeta.slug;
+    const raw = String(keyOrMeta);
+    const hit = (APP.starList || []).find(s => s.key === raw || s.slug === raw.toLowerCase());
+    if (hit && hit.slug) return hit.slug;
+    return raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  function normSearchStr(v) {
+    return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  function resolveStarEntry(queryOrSlug) {
+    if (!queryOrSlug) return null;
+    const qRaw = String(queryOrSlug).trim().toLowerCase();
+    const qSlug = qRaw.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const qNorm = normSearchStr(queryOrSlug);
+    const list = APP.starList || [];
+    for (const s of list) {
+      if (s.key.toLowerCase() === qRaw || (s.slug && s.slug.toLowerCase() === qSlug)) return s;
+      const aliases = s.aliases || [];
+      if (aliases.some(a => String(a).toLowerCase() === qRaw || normSearchStr(a) === qNorm)) return s;
+    }
+    return null;
+  }
+
+  function navigateTo(hashStr) {
+    const target = hashStr.startsWith("#") ? hashStr : `#${hashStr}`;
+    if (window.location.hash === target) {
+      handleRouteChange();
+    } else {
+      window.location.hash = target;
+    }
+  }
 
   const PLOTLY_BASE = {
     template: "plotly_dark",
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(10,14,22,0.72)",
-    font: { family: "Space Grotesk, Inter, sans-serif", color: "#e2e8f0", size: 11.5 },
-    margin: { l: 52, r: 18, t: 36, b: 40 },
+    font: { family: "Space Grotesk, Inter, sans-serif", color: "#e2e8f0", size: 13 },
+    margin: { l: 64, r: 22, t: 44, b: 48 },
     xaxis: { gridcolor: "rgba(255,255,255,0.08)", zerolinecolor: "rgba(255,255,255,0.16)" },
     yaxis: { gridcolor: "rgba(255,255,255,0.08)", zerolinecolor: "rgba(255,255,255,0.16)" },
   };
   const PLOTLY_CFG = { responsive: true, displaylogo: false };
   function plotLayout(titleStr, extra = {}) {
     const out = { ...PLOTLY_BASE, ...extra };
-    if (titleStr) out.title = { text: titleStr, font: { size: 12.5, color: "#f8fafc" } };
-    if (extra.xaxis) out.xaxis = { ...PLOTLY_BASE.xaxis, ...extra.xaxis, ...(typeof extra.xaxis.title === "string" ? { title: { text: extra.xaxis.title } } : {}) };
-    if (extra.yaxis) out.yaxis = { ...PLOTLY_BASE.yaxis, ...extra.yaxis, ...(typeof extra.yaxis.title === "string" ? { title: { text: extra.yaxis.title } } : {}) };
+    if (titleStr) out.title = { text: titleStr, font: { size: 15, color: "#f8fafc" } };
+    if (extra.xaxis) out.xaxis = { ...PLOTLY_BASE.xaxis, ...extra.xaxis, ...(typeof extra.xaxis.title === "string" ? { title: { text: extra.xaxis.title, standoff: 12 } } : {}) };
+    if (extra.yaxis) out.yaxis = { ...PLOTLY_BASE.yaxis, ...extra.yaxis, ...(typeof extra.yaxis.title === "string" ? { title: { text: extra.yaxis.title, standoff: 10 } } : {}) };
     return out;
   }
 
@@ -49,24 +88,71 @@
     return plotlyLoadPromise;
   }
 
+  function updateNavbarCrumb(viewName, starLabel = "") {
+    const slug = starKeyToSlug(APP.starKey || "Kepler-10");
+    const displayStar = starLabel || APP.starKey || "Kepler-10";
+    const homeEl = document.getElementById("nav-home");
+    const starEl = document.getElementById("nav-star");
+    const anatEl = document.getElementById("nav-anatomy");
+    const analEl = document.getElementById("nav-analysis");
+    if (homeEl) homeEl.classList.toggle("active", viewName === "desktop");
+    if (starEl) {
+      starEl.classList.toggle("active", viewName === "star");
+      starEl.href = `#/star/${slug}`;
+      starEl.title = `Star system overview, table, and archive plots for ${displayStar}`;
+    }
+    if (anatEl) anatEl.classList.toggle("active", viewName === "anatomy");
+    if (analEl) {
+      analEl.classList.toggle("active", viewName === "analysis");
+      analEl.href = `#/star/${slug}/analysis`;
+      analEl.title = `Scoped Vetting Workbench, Triage, Stress Lab & Model Proof for ${displayStar}`;
+    }
+    const crumb = document.getElementById("nav-crumb");
+    if (crumb) {
+      if (viewName === "desktop") crumb.textContent = "Home · 3D & Dispatch";
+      else if (viewName === "star") crumb.textContent = `Star · ${displayStar}`;
+      else if (viewName === "analysis") crumb.textContent = `Analysis · ${displayStar}`;
+      else if (viewName === "anatomy") crumb.textContent = "Anatomy Simulator";
+    }
+    const fLink = document.getElementById("footer-analysis-link");
+    if (fLink) fLink.href = `#/star/${slug}/analysis`;
+  }
+
   async function switchView(viewName) {
     APP.view = viewName;
     document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
-    document.getElementById(`view-${viewName}`).classList.add("active");
-    document.querySelectorAll(".top-navbar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
+    const targetEl = document.getElementById(`view-${viewName}`);
+    if (targetEl) targetEl.classList.add("active");
+    updateNavbarCrumb(viewName, APP.starResp?.star_data?.label || APP.starKey);
     const navEl = document.querySelector(".top-navbar");
     if (navEl) navEl.classList.remove("nav-hidden");
-    if (viewName === "analysis") {
+    if (viewName === "star") {
+      mountHero3D("star");
       await ensurePlotly();
+      await renderStarPage();
+      onDesktopResize();
+    }
+    if (viewName === "analysis") {
+      D3D.heroInView = false;
+      D3D.state.tourActive = false;
+      await ensurePlotly();
+      if (typeof renderAnalysisBanner === "function") renderAnalysisBanner();
+      if (typeof seedStressLabStar === "function") seedStressLabStar();
+      if (typeof renderArchivePlotsInto === "function" && APP.starResp) renderArchivePlotsInto("an-archive-plots-host", APP.starResp);
       if (APP.subView === "workbench") renderWorkbench();
       if (APP.subView === "triage") ensureTriageLoaded();
       if (APP.subView === "sandbox") ensureStressLabLoaded();
       if (APP.subView === "proof") ensureBenchmarksLoaded();
     }
-    if (viewName === "anatomy" && window._markAnatAllDirty) {
-      window._markAnatAllDirty();
+    if (viewName === "anatomy") {
+      D3D.heroInView = false;
+      D3D.state.tourActive = false;
+      if (window._markAnatAllDirty) window._markAnatAllDirty();
     }
-    if (viewName === "desktop") onDesktopResize();
+    if (viewName === "desktop") {
+      mountHero3D("home");
+      onDesktopResize();
+    }
   }
 
   async function switchSubView(subName) {
@@ -82,28 +168,139 @@
   }
 
   async function jumpToAnalysis(subName, optionalStarKey = null) {
-    if (optionalStarKey && optionalStarKey !== APP.starKey) {
-      await loadStar(optionalStarKey);
-    }
-    switchView("analysis");
-    switchSubView(subName);
+    const targetKey = optionalStarKey || APP.starKey || "Kepler-10";
+    APP.subView = subName || "workbench";
+    const slug = starKeyToSlug(targetKey);
+    navigateTo(`#/star/${slug}/analysis`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function loadStar(starKey) {
-    APP.starKey = starKey;
+    const resolved = resolveStarEntry(starKey);
+    const canonicalKey = resolved ? resolved.key : starKey;
+    APP.starKey = canonicalKey;
+    APP.starSlug = starKeyToSlug(resolved || canonicalKey);
     const sel = document.getElementById("global-star-select");
-    if (sel && Array.from(sel.options).some(o => o.value === starKey)) {
-      sel.value = starKey;
+    if (sel && Array.from(sel.options).some(o => o.value === canonicalKey)) {
+      sel.value = canonicalKey;
     }
-    const resp = await fetch(`/api/star/${encodeURIComponent(starKey)}`);
-    if (!resp.ok) throw new Error(`Failed loading ${starKey}: ${resp.status}`);
+    const resp = await fetch(`/api/star/${encodeURIComponent(canonicalKey)}`);
+    if (!resp.ok) throw new Error(`Failed loading ${canonicalKey}: ${resp.status}`);
     APP.starResp = await resp.json();
+    APP.starKey = APP.starResp.star_key || canonicalKey;
+    APP.starSlug = starKeyToSlug(APP.starKey);
     APP.selectedCandIdx = 0;
+    APP.triageScopeFull = false;
+    updateNavbarCrumb(APP.view, APP.starResp?.star_data?.label || APP.starKey);
     updateDesktopScene(APP.starResp.orbital_payload);
     syncAnatomyToStar();
-    if (APP.view === "analysis" && APP.subView === "workbench") {
-      renderWorkbench();
+    if (APP.view === "star" && typeof renderStarPage === "function") {
+      await renderStarPage();
+    }
+    if (APP.view === "analysis") {
+      if (typeof renderAnalysisBanner === "function") renderAnalysisBanner();
+      if (typeof seedStressLabStar === "function") seedStressLabStar();
+      if (typeof renderArchivePlotsInto === "function") renderArchivePlotsInto("an-archive-plots-host", APP.starResp);
+      if (APP.subView === "workbench") renderWorkbench();
+      if (APP.subView === "triage") ensureTriageLoaded();
+      if (APP.subView === "proof") ensureBenchmarksLoaded();
+    }
+  }
+
+  function renderAnalysisBanner() {
+    const banner = document.getElementById("an-star-banner");
+    if (!banner || !APP.starResp) return;
+    const { star_key, star_meta, star_data, mission_profile } = APP.starResp;
+    const label = star_data?.label || star_key;
+    const mission = star_meta?.mission || mission_profile?.mission || "Kepler";
+    const baseline = Number(star_data?.baseline_days || mission_profile?.baseline_days || 0);
+    const nCands = (star_data?.candidates || []).length;
+    const kicker = document.getElementById("an-banner-kicker");
+    const title = document.getElementById("an-banner-title");
+    const backStar = document.getElementById("an-back-star");
+    if (kicker) kicker.textContent = `${mission.toUpperCase()} MISSION · ${baseline.toFixed(1)}D BASELINE · ${nCands} SIGNAL${nCands === 1 ? "" : "S"}`;
+    if (title) title.textContent = `${label} — Scoped Analysis`;
+    if (backStar) {
+      backStar.href = `#/star/${starKeyToSlug(star_key)}`;
+      backStar.textContent = `← Back to ${label} system page`;
+    }
+  }
+
+  function showStarMissingFallback(rawSlug) {
+    const miss = document.getElementById("star-missing-box");
+    const body = document.getElementById("star-page-body");
+    if (miss) {
+      const pills = (APP.starList || []).map(s =>
+        `<a class="btn-pill" href="#/star/${s.slug}" style="text-decoration:none;">${s.short_label} <span class="search-mission-badge">${s.mission || ""}</span></a>`
+      ).join("");
+      miss.innerHTML = `
+        <h2 style="margin:0 0 8px;">Star “${String(rawSlug).replace(/[<>&"]/g, "")}” is not in the offline cache.</h2>
+        <p style="color:var(--text-sec);margin:0 0 14px;">All demo operations run strictly offline from cached Kepler &amp; TESS light curves. Available stars:</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">${pills}</div>
+        <a class="btn-pill active" href="#/" style="text-decoration:none;">← Back to Home</a>`;
+      miss.style.display = "block";
+    }
+    if (body) body.style.display = "none";
+  }
+
+  async function handleRouteChange() {
+    if (APP.isRouting) return;
+    APP.isRouting = true;
+    try {
+      const rawHash = window.location.hash || "#/";
+      const clean = rawHash.replace(/^#/, "") || "/";
+      const parts = clean.split("/").filter(Boolean);
+
+      if (parts.length === 0 || parts[0] === "home") {
+        await switchView("desktop");
+        window.scrollTo({ top: 0, behavior: "auto" });
+        return;
+      }
+      if (parts[0] === "anatomy") {
+        await switchView("anatomy");
+        window.scrollTo({ top: 0, behavior: "auto" });
+        return;
+      }
+      if (parts[0] === "analysis") {
+        const curSlug = starKeyToSlug(APP.starKey || "Kepler-10");
+        APP.isRouting = false;
+        window.location.hash = `#/star/${curSlug}/analysis`;
+        return;
+      }
+      if (parts[0] === "star" && parts[1]) {
+        const slugArg = decodeURIComponent(parts[1]);
+        const isAnalysis = parts[2] === "analysis";
+        const match = resolveStarEntry(slugArg);
+        if (!match) {
+          if (isAnalysis) {
+            APP.isRouting = false;
+            window.location.hash = `#/star/${encodeURIComponent(slugArg)}`;
+            return;
+          }
+          await switchView("star");
+          showStarMissingFallback(slugArg);
+          updateNavbarCrumb("star", "Not Found");
+          return;
+        }
+        const miss = document.getElementById("star-missing-box");
+        const body = document.getElementById("star-page-body");
+        if (miss) miss.style.display = "none";
+        if (body) body.style.display = "block";
+
+        if (!APP.starResp || APP.starKey !== match.key) {
+          await loadStar(match.key);
+        }
+        if (isAnalysis) {
+          await switchView("analysis");
+        } else {
+          await switchView("star");
+        }
+        window.scrollTo({ top: 0, behavior: "auto" });
+        return;
+      }
+      await switchView("desktop");
+    } finally {
+      APP.isRouting = false;
     }
   }
 
@@ -391,6 +588,46 @@
     requestAnimationFrame(animateDesktop);
   }
 
+  function disposeObject3D(root) {
+    if (!root) return;
+    const cachedTextures = new Set(Object.values(PLANET_TEX_CACHE));
+    while (root.children && root.children.length > 0) {
+      const child = root.children[0];
+      if (typeof root.remove === "function") root.remove(child); else root.children.shift();
+      if (child.children && child.children.length > 0) disposeObject3D(child);
+      if (child.geometry && typeof child.geometry.dispose === "function") {
+        child.geometry.dispose();
+      }
+      if (child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(m => {
+          if (!m) return;
+          if (m.map && !cachedTextures.has(m.map) && typeof m.map.dispose === "function") {
+            m.map.dispose();
+          }
+          if (typeof m.dispose === "function") m.dispose();
+        });
+      }
+    }
+  }
+
+  function mountHero3D(mode) {
+    const heroStage = document.getElementById("hero-stage");
+    const homeView = document.getElementById("view-desktop");
+    const starHost = document.getElementById("star-3d-host");
+    if (!heroStage) return;
+    if (mode === "star" && starHost) {
+      if (heroStage.parentElement !== starHost) starHost.appendChild(heroStage);
+      heroStage.classList.add("star-3d-stage");
+      D3D.heroInView = true;
+    } else if (homeView) {
+      if (heroStage.parentElement !== homeView) homeView.prepend(heroStage);
+      heroStage.classList.remove("star-3d-stage");
+      D3D.heroInView = true;
+    }
+    onDesktopResize();
+  }
+
   function onDesktopResize() {
     if (!D3D.renderer || !D3D.camera) return;
     const c = document.getElementById("webgl-container");
@@ -403,6 +640,7 @@
   function updateDesktopScene(payload) {
     initDesktop3D();
     D3D.payload = payload;
+    D3D.heroInView = (APP.view === "desktop" || APP.view === "star");
     const STAR = payload.star || {};
     const PLANETS = payload.planets || [];
     const SOLAR = payload.solar_system || { orbits: [], earth_vis_exag: 0.28, earth_vis_true: 0.05 };
@@ -424,11 +662,13 @@
 
     const starScale = Math.max(0.68, Math.min(1.45, Math.pow(Number(STAR.radius_solar || STAR.r_star_solar || 1.0), 0.35)));
     D3D.starMesh.scale.setScalar(starScale);
+    if (D3D.coronaInner.material.map) D3D.coronaInner.material.map.dispose();
     D3D.coronaInner.material.map = makeCoronaTexture(sp.cInner, false);
     D3D.coronaInner.material.color.set(sp.cInner);
     D3D.coronaInner.material.needsUpdate = true;
     D3D.coronaInner.scale.set(2.6 * 4.4 * starScale * sp.cScale, 2.6 * 4.4 * starScale * sp.cScale, 1);
 
+    if (D3D.coronaOuter.material.map) D3D.coronaOuter.material.map.dispose();
     D3D.coronaOuter.material.map = makeCoronaTexture(sp.cOuter, true);
     D3D.coronaOuter.material.color.set(sp.cOuter);
     D3D.coronaOuter.material.needsUpdate = true;
@@ -437,16 +677,24 @@
     D3D.starfieldHi.rotation.set((seed % 100) * 0.031, (seed % 360) * 0.017, (seed % 47) * 0.021);
     D3D.starfieldLo.rotation.copy(D3D.starfieldHi.rotation);
 
-    // Clear previous orbits, planets, HZ, solar system
-    D3D.orbitGroup.clear();
-    D3D.solarGroup.clear();
-    if (D3D.hzMesh) D3D.scene.remove(D3D.hzMesh);
+    // Fully dispose previous orbits, planets, HZ, solar system geometries/materials/textures
+    disposeObject3D(D3D.orbitGroup);
+    disposeObject3D(D3D.solarGroup);
+    if (D3D.hzMesh) {
+      D3D.scene.remove(D3D.hzMesh);
+      D3D.hzMesh.geometry?.dispose();
+      D3D.hzMesh.material?.dispose();
+      D3D.hzMesh = null;
+    }
     D3D.planetEntries = [];
     D3D.clickableMeshes = [D3D.starMesh];
     D3D.autoPins = [];
     D3D.solarLabels = [];
+    D3D.earthRefMesh = null;
     D3D.isBinarySystem = PLANETS.some(p => p.is_eb_companion);
     D3D.orbitGroup.rotation.set(String(STAR.name || "").includes("TOI-700") ? 0.24 : 0.0, 0.0, String(STAR.name || "").includes("TOI-700") ? 0.14 : 0.0);
+    D3D.orbitGroup.visible = D3D.state.showOrbits;
+    D3D.solarGroup.visible = D3D.state.solarCompare;
 
     const hzG = new THREE.RingGeometry(STAR.hz_inner_scene || 8, STAR.hz_outer_scene || 12, 96);
     hzG.rotateX(-Math.PI / 2);
@@ -659,7 +907,7 @@
     layer.innerHTML = "";
     D3D.overlayPool = [];
     if (!D3D.payload) return;
-    if (D3D.state.solarCompare) {
+    if (D3D.state.solarCompare && D3D.earthRefMesh) {
       D3D.solarLabels.forEach(sl => {
         const div = document.createElement("div"); div.className = "pin-marker solar"; div.textContent = sl.label;
         layer.appendChild(div);
@@ -667,7 +915,7 @@
       });
       const ediv = document.createElement("div"); ediv.className = "pin-marker solar"; ediv.textContent = "⊕ Earth Ref (1.0 R⊕)";
       layer.appendChild(ediv);
-      D3D.overlayPool.push({ kind: "solar", el: ediv, getWorld: () => D3D.earthRefMesh.position.clone().add(new THREE.Vector3(0, 0.75, 0)) });
+      D3D.overlayPool.push({ kind: "solar", el: ediv, getWorld: () => D3D.earthRefMesh ? D3D.earthRefMesh.position.clone().add(new THREE.Vector3(0, 0.75, 0)) : new THREE.Vector3(0, 0.75, 0) });
     }
     D3D.autoPins.forEach(pin => {
       const div = document.createElement("div"); div.className = "pin-marker " + pin.category; div.textContent = "📌 " + pin.label;
@@ -691,7 +939,7 @@
     document.getElementById("btn-edge").addEventListener("click", () => { setHeroShowcaseMode(false); startFlyTo(new THREE.Vector3(0, 0.4, 42), new THREE.Vector3(0, 0, 0), false); });
     document.getElementById("btn-observer").addEventListener("click", activateObserverView);
     document.getElementById("btn-hero-observer").addEventListener("click", activateObserverView);
-    document.getElementById("btn-hero-anatomy").addEventListener("click", () => switchView("anatomy"));
+    document.getElementById("btn-hero-anatomy").addEventListener("click", () => navigateTo("#/anatomy"));
     const scrollBtn = document.getElementById("btn-scroll-explore");
     if (scrollBtn) scrollBtn.addEventListener("click", () => document.getElementById("news-gallery").scrollIntoView({ behavior: "smooth" }));
 
@@ -792,7 +1040,7 @@
   function animateDesktop(now) {
     requestAnimationFrame(animateDesktop);
     const dt = Math.min((now - lastD3DTs) / 1000, 0.08); lastD3DTs = now;
-    if (APP.view !== "desktop" || document.hidden || !D3D.heroInView || !D3D.renderer) return;
+    if ((APP.view !== "desktop" && APP.view !== "star") || document.hidden || !D3D.heroInView || !D3D.renderer) return;
 
     if (D3D.state.playing) D3D.state.simDays += dt * D3D.state.speedDaysPerSec;
     if (D3D.state.tourActive && !D3D.state.tourPaused) {
@@ -948,7 +1196,7 @@
       </div>
     `).join("");
     grid.querySelectorAll("[data-news-star]").forEach(btn => {
-      btn.addEventListener("click", () => jumpToAnalysis("workbench", btn.dataset.newsStar));
+      btn.addEventListener("click", () => navigateTo(`#/star/${starKeyToSlug(btn.dataset.newsStar)}`));
     });
   }
 
@@ -2079,15 +2327,51 @@
     mph.forEach((v, i) => { if (Math.abs(v) <= hw) { mxs.push(v); mys.push((mfl[i] - 1) * 1e6); } });
 
     const traces = [
-      { x: xs, y: ys, mode: "markers", marker: { size: 4, color: "rgba(148,163,184,0.55)" }, name: "Folded Cadences" },
+      { x: xs, y: ys, mode: "markers", marker: { size: 3.5, color: "rgba(148,163,184,0.38)" }, name: "Folded Cadences" },
       { x: mxs, y: mys, mode: "lines", line: { color: "#f59e0b", width: 2.5 }, name: "batman Fit" },
     ];
+    // Phase-binned curve for high clarity alongside tight y-range
+    if (xs.length >= 16) {
+      const nBins = 22, step = (2 * hw) / nBins;
+      const bx = [], by = [], bErr = [];
+      for (let bi = 0; bi < nBins; bi++) {
+        const lo = -hw + bi * step, hi = lo + step;
+        const vals = [];
+        for (let k = 0; k < xs.length; k++) {
+          if (xs[k] >= lo && xs[k] < hi) vals.push(ys[k]);
+        }
+        if (vals.length > 0) {
+          const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+          const sd = vals.length > 1 ? Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)) / Math.sqrt(vals.length) : 0;
+          bx.push((lo + hi) * 0.5);
+          by.push(mean);
+          bErr.push(sd);
+        }
+      }
+      if (bx.length > 2) {
+        traces.splice(1, 0, {
+          x: bx, y: by, error_y: { type: "data", array: bErr, visible: true, color: "rgba(56,189,248,0.5)", thickness: 1.2 },
+          mode: "markers", marker: { size: 7, color: "#38bdf8", line: { width: 1, color: "#0f172a" } }, name: "Binned Mean",
+        });
+      }
+    }
+
+    const coreY = mys.length ? [...ys, ...mys] : ys;
+    const rawLo = coreY.length ? Math.min(...coreY) : -400;
+    const rawHi = coreY.length ? Math.max(...coreY) : 200;
+    const ySpan = Math.max(60, rawHi - rawLo);
+    const yLoTight = rawLo - ySpan * 0.16;
+    const yHiTight = rawHi + ySpan * 0.14;
+
     if (document.getElementById("wb-gradcam-chk").checked && ml.gradcam_weights) {
       const g = ml.gradcam_weights, gx = g.map((_, i) => -hw + (i / (g.length - 1)) * 2 * hw);
-      const yMin = ys.length ? Math.min(...ys) : -400, yMax = ys.length ? Math.max(...ys) : 400;
-      traces.unshift({ x: gx, y: [yMin, yMax], z: [g, g], type: "heatmap", opacity: 0.45, colorscale: "Jet", showscale: false, name: "Grad-CAM" });
+      const stripLo = yLoTight, stripHi = yLoTight + (yHiTight - yLoTight) * 0.16;
+      traces.unshift({ x: gx, y: [stripLo, stripHi], z: [g, g], type: "heatmap", opacity: 0.22, colorscale: "Jet", showscale: false, name: "Grad-CAM Strip" });
     }
-    Plotly.react("plot-wb-folded", traces, plotLayout(`Phase-Folded Transit (P = ${cand.period.toFixed(5)} d)`, { xaxis: { title: "Orbital Phase" }, yaxis: { title: "Relative Flux (ppm)" } }), PLOTLY_CFG);
+    Plotly.react("plot-wb-folded", traces, plotLayout(`Phase-Folded Transit (P = ${cand.period.toFixed(5)} d)`, {
+      xaxis: { title: "Orbital Phase" },
+      yaxis: { title: "Relative Flux (ppm)", range: [yLoTight, yHiTight] },
+    }), PLOTLY_CFG);
 
     // Detailed Per-Planet Graph 1: BLS/TLS Periodogram & Harmonics
     const bls = cand.bls_periodogram || {};
@@ -2173,12 +2457,27 @@
       </div>
     `).join("");
 
-    Plotly.react("plot-wb-gauge", [{
-      type: "indicator", mode: "gauge+number", value: ml.calibrated_score,
-      number: { suffix: "/100", font: { size: 26, color: "#fff" } },
-      title: { text: "Calibrated Score", font: { size: 12, color: "#94a3b8" } },
-      gauge: { axis: { range: [0, 100] }, bar: { color: ml.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (ml.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b") } }
-    }], { ...PLOTLY_BASE, margin: { l: 20, r: 20, t: 35, b: 10 } }, PLOTLY_CFG);
+    const gaugeEl = document.getElementById("plot-wb-gauge");
+    const isScoreUnavail = cand.insufficient_evidence || ml.score_unavailable || ml.out_of_domain || ml.calibrated_score === null || ml.calibrated_score === undefined;
+    if (isScoreUnavail) {
+      if (gaugeEl) {
+        try { Plotly.purge(gaugeEl); } catch (_e) {}
+        gaugeEl.innerHTML = `
+          <div style="height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;border-radius:14px;border:1px dashed rgba(56,189,248,0.38);background:rgba(56,189,248,0.06);">
+            <div class="chapter-k" style="margin-bottom:6px;">CALIBRATED SCORE UNAVAILABLE</div>
+            <div style="font-size:15px;font-weight:700;color:#bae6fd;margin-bottom:4px;">Out-of-Domain / Insufficient Baseline</div>
+            <p style="margin:0;font-size:12.5px;color:#94a3b8;max-width:340px;">${cand.insufficient_reason || "Score withheld instead of reporting an uncalibrated 0/100 on short single-sector or out-of-domain targets."}</p>
+          </div>`;
+      }
+    } else {
+      if (gaugeEl) gaugeEl.innerHTML = "";
+      Plotly.react("plot-wb-gauge", [{
+        type: "indicator", mode: "gauge+number", value: ml.calibrated_score,
+        number: { suffix: "/100", font: { size: 26, color: "#fff" } },
+        title: { text: "Calibrated Score", font: { size: 12, color: "#94a3b8" } },
+        gauge: { axis: { range: [0, 100] }, bar: { color: ml.final_verdict === "PLANET CANDIDATE" ? "#10b981" : (ml.final_verdict === "LIKELY FALSE POSITIVE" ? "#ef4444" : "#f59e0b") } }
+      }], { ...PLOTLY_BASE, margin: { l: 20, r: 20, t: 35, b: 10 } }, PLOTLY_CFG);
+    }
 
     const sh = Object.entries(ml.shap_values || {}).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
     Plotly.react("plot-wb-shap", [{
@@ -2215,17 +2514,38 @@
     const b = APP.triageData.batches?.[bName];
     if (!b) return;
     const minS = Number(document.getElementById("tr-minscore").value);
-    const rows = (b.rows || []).filter(r => APP.triageVerdicts.has(r.verdict) && r.calibrated_score >= minS);
+    const fullRowsAllBatches = APP.triageData.batches?.["Full Cached Survey Batch (40 stars: 5 Core + 35 Unseen)"]?.rows || b.rows || [];
+    const hostTokens = getHostTokens(APP.starKey, APP.starResp?.star_meta);
+    const matchesCurrentStar = (r) => {
+      const sidNorm = String(r.star_id || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return r.star_id === APP.starKey || hostTokens.has(sidNorm);
+    };
+
+    const starLabel = APP.starResp?.star_data?.label || APP.starKey;
+    const sourceRows = APP.triageScopeFull ? (b.rows || []) : fullRowsAllBatches.filter(matchesCurrentStar);
+    const rows = sourceRows.filter(r => APP.triageVerdicts.has(r.verdict) && r.calibrated_score >= minS);
+
+    const scLbl = document.getElementById("tr-scope-label");
+    const scBtn = document.getElementById("tr-toggle-full-btn");
+    if (scLbl) {
+      scLbl.innerHTML = APP.triageScopeFull
+        ? `Showing <strong>Full Survey Queue</strong> (${rows.length} rows matching filters)`
+        : `Scoped to <strong>${starLabel}</strong> (${rows.length} signal row${rows.length === 1 ? "" : "s"} in triage cache) — click any row to inspect`;
+    }
+    if (scBtn) {
+      scBtn.textContent = APP.triageScopeFull ? `← Filter to ${starLabel} Only` : "View Full Triage Queue (40 stars) →";
+      scBtn.onclick = () => { APP.triageScopeFull = !APP.triageScopeFull; renderTriage(); };
+    }
 
     document.getElementById("tr-kpis").innerHTML = `
       <div class="glass-panel kpi-box"><div class="kpi-k">Stars Scanned</div><div class="kpi-v">${b.n_stars_scanned}</div></div>
-      <div class="glass-panel kpi-box"><div class="kpi-k">Candidates Ranked</div><div class="kpi-v">${rows.length}</div></div>
+      <div class="glass-panel kpi-box"><div class="kpi-k">Rows Shown</div><div class="kpi-v">${rows.length}</div></div>
       <div class="glass-panel kpi-box"><div class="kpi-k">Throughput</div><div class="kpi-v">${b.throughput_stars_per_min} /min</div></div>
       <div class="glass-panel kpi-box"><div class="kpi-k">Planet Candidates</div><div class="kpi-v">${b.n_planet_candidates}</div></div>
       <div class="glass-panel kpi-box"><div class="kpi-k">NASA Agreement %</div><div class="kpi-v">${b.nasa_agreement_pct}%</div><div class="kpi-s">${b.n_agree}/${b.n_resolved} resolved</div></div>
     `;
     const tbody = document.getElementById("tr-tbody");
-    tbody.innerHTML = rows.map(r => `
+    tbody.innerHTML = rows.length ? rows.map(r => `
       <tr data-sid="${r.star_id}">
         <td><strong>${r.star_id}</strong></td><td>${r.mission}</td><td>${r.period_days}</td><td>${r.depth_ppm}</td>
         <td>${r.duration_hours}</td><td>${r.size_class}</td><td>${r.snr}</td><td><strong>${r.calibrated_score}</strong></td>
@@ -2234,7 +2554,7 @@
         <td><strong>${r.agrees_with_nasa}</strong></td>
         <td><button class="btn-pill" style="padding:2px 8px;font-size:10px;" data-jump-wb="${r.star_id}">Inspect →</button></td>
       </tr>
-    `).join("");
+    `).join("") : `<tr><td colspan="13" style="color:#94a3b8;">No triage queue rows matched ${starLabel} at current filter thresholds. Use "View Full Triage Queue" to browse all 40 stars.</td></tr>`;
     tbody.querySelectorAll("[data-jump-wb]").forEach(btn => btn.addEventListener("click", e => {
       e.stopPropagation(); jumpToAnalysis("workbench", btn.dataset.jumpWb);
     }));
@@ -2247,7 +2567,23 @@
   }
 
   // ==================== ADVERSARIAL STRESS LAB ====================
+  function seedStressLabStar() {
+    const sel = document.getElementById("sb-star");
+    if (!sel) return;
+    const key = APP.starKey || "Kepler-10";
+    const label = APP.starResp?.star_data?.label || key;
+    const existingOpt = Array.from(sel.options).find(o => o.value === key);
+    if (!existingOpt) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = `${label} (${APP.starResp?.star_meta?.mission || "Selected Target"})`;
+      sel.insertBefore(opt, (sel.children && sel.children[1]) || null);
+    }
+    sel.value = key;
+  }
+
   async function ensureStressLabLoaded() {
+    seedStressLabStar();
     if (!APP.stressCache) {
       const r = await fetch("/public/data/stress_lab.json");
       APP.stressCache = await r.json();
@@ -2337,6 +2673,17 @@
       APP.benchmarksData = await r.json();
     }
     const bm = APP.benchmarksData, koi = bm.koi_holdout, inj = bm.injection_recovery, uns = bm.unseen_generalization;
+    const splitBanner = document.getElementById("pr-star-split-banner");
+    if (splitBanner) {
+      const hostTokens = getHostTokens(APP.starKey, APP.starResp?.star_meta);
+      const unseenRec = (uns.per_star_results || []).find(r => r.target_id === APP.starKey || hostTokens.has(String(r.target_id || "").toLowerCase().replace(/[^a-z0-9]/g, "")));
+      const starLabel = APP.starResp?.star_data?.label || APP.starKey;
+      if (unseenRec) {
+        splitBanner.innerHTML = `<span class="verdict-pill verdict-planet" style="margin-right:10px;">UNSEEN VALIDATION STAR</span> <strong>${starLabel}</strong> (${unseenRec.mission}) was held completely out of model training and threshold tuning (Ground Truth: <strong>${unseenRec.label === 1 ? "Confirmed Planet" : unseenRec.fp_category}</strong> · Best KYBER Verdict: <strong>${unseenRec.best_verdict}</strong>).`;
+      } else {
+        splitBanner.innerHTML = `<span class="verdict-pill verdict-review" style="margin-right:10px;">CORE SHOWCASE BENCHMARK</span> <strong>${starLabel}</strong> is a curated showcase reference target from NASA Kepler/TESS light curves (separate from the 35-star unseen evaluation cohort below).`;
+      }
+    }
     document.getElementById("pr-kpis").innerHTML = `
       <div class="glass-panel kpi-box"><div class="kpi-k">Held-Out KOI PR-AUC</div><div class="kpi-v">${koi.pr_auc.toFixed(4)}</div></div>
       <div class="glass-panel kpi-box"><div class="kpi-k">Precision / Recall</div><div class="kpi-v">${koi.precision.toFixed(3)} / ${koi.recall.toFixed(3)}</div></div>
@@ -2428,11 +2775,892 @@
     }
   }
 
+  // ==================== LEVEL 2: STAR PAGE RENDERER ====================
+  const STAR_TABLE_COLS = [
+    { key: "name", label: "Planet / Signal", num: false },
+    { key: "period", label: "Period (d)", num: true },
+    { key: "depth_ppm", label: "Depth (ppm)", num: true },
+    { key: "duration_hours", label: "Duration (h)", num: true },
+    { key: "rp_rearth", label: "Radius (R⊕)", num: true },
+    { key: "size_class", label: "Size Class", num: false },
+    { key: "teq_k", label: "Teq (K · A_B=0.3)", num: true },
+    { key: "insolation", label: "Insolation (S⊕)", num: true },
+    { key: "hz", label: "HZ", num: false },
+    { key: "snr", label: "SNR", num: true },
+    { key: "confidence", label: "Confidence", num: true },
+    { key: "verdict", label: "KYBER Verdict", num: false },
+    { key: "matches_nasa", label: "Matches NASA", num: false },
+  ];
+  const STAR_TABLE_STATE = {
+    filterText: "",
+    sortCol: "period",
+    sortAsc: true,
+    visibleCols: new Set(STAR_TABLE_COLS.map(c => c.key)),
+  };
+
+  let archiveSnapPromise = null;
+  async function ensureArchiveSnapshot() {
+    if (APP.archiveSnapshot !== null) return APP.archiveSnapshot;
+    if (archiveSnapPromise) return archiveSnapPromise;
+    archiveSnapPromise = (async () => {
+      try {
+        const res = await fetch("/public/data/archive_snapshot.json", { cache: "no-store" });
+        if (!res.ok) { APP.archiveSnapshot = { missing: true }; return APP.archiveSnapshot; }
+        APP.archiveSnapshot = await res.json();
+      } catch (_err) {
+        APP.archiveSnapshot = { missing: true };
+      }
+      return APP.archiveSnapshot;
+    })();
+    return archiveSnapPromise;
+  }
+
+  function fmtVal(val, suffix = "", digits = 2) {
+    if (val === null || val === undefined || val === "" || Number.isNaN(Number(val))) return "n/a";
+    const num = Number(val);
+    return `${num.toFixed(digits)}${suffix}`;
+  }
+
+  function getHostTokens(starKey, starMeta) {
+    const entry = (APP.starList || []).find(s => s.key === starKey);
+    const aliases = entry?.aliases || [];
+    const tokens = [starKey, starMeta?.name, starMeta?.catalog_id, ...aliases]
+      .filter(Boolean)
+      .map(x => String(x).toLowerCase().replace(/[^a-z0-9]/g, ""));
+    return new Set(tokens);
+  }
+
+  function resolvePlanetSignalName(starKey, starMeta, cand, idx, snap) {
+    if (cand.planet_name && /\s[b-z]$/i.test(String(cand.planet_name))) return cand.planet_name;
+    if (snap && !snap.missing && Array.isArray(snap.confirmed)) {
+      const candidatesHost = getHostTokens(starKey, starMeta);
+      const pCand = Number(cand.period || 0);
+      if (pCand > 0) {
+        for (const row of snap.confirmed) {
+          const hNorm = String(row.hostname || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (candidatesHost.has(hNorm) && Number(row.pl_orbper) > 0) {
+            const relDiff = Math.abs(Number(row.pl_orbper) - pCand) / pCand;
+            if (relDiff < 0.025 && row.pl_name) return row.pl_name;
+          }
+        }
+      }
+    }
+    return `Signal ${idx + 1}`;
+  }
+
+  function formatConfidenceCap(cand) {
+    const ml = cand.ml || {};
+    if (cand.insufficient_evidence || ml.score_unavailable || ml.calibrated_score === null || ml.calibrated_score === undefined) {
+      return { text: "n/a", num: -1 };
+    }
+    const sc = Number(ml.calibrated_score);
+    if (Number.isNaN(sc)) return { text: "n/a", num: -1 };
+    if (sc >= 99.0) return { text: ">99%", num: sc };
+    return { text: `${sc.toFixed(1)}%`, num: sc };
+  }
+
+  function buildStarPlanetRows(starKey, starMeta, cands, snap) {
+    return cands.map((c, idx) => {
+      const phys = c.physical || {};
+      const ml = c.ml || {};
+      const vet = c.vetting || {};
+      const name = resolvePlanetSignalName(starKey, starMeta, c, idx, snap);
+      const conf = formatConfidenceCap(c);
+      const hzTxt = String(phys.hz_status || "").toLowerCase().includes("inside") ? "Yes" : "No";
+      const disp = c.nasa_disposition || "n/a";
+      let agreesTxt = "—";
+      if (c.agrees_with_nasa === true) agreesTxt = `✓ ${disp}`;
+      else if (c.agrees_with_nasa === false) agreesTxt = `✗ ${disp}`;
+      else if (disp && disp !== "n/a") agreesTxt = `— ${disp}`;
+      const displayVerdict = c.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : (ml.final_verdict || "n/a");
+      return {
+        idx,
+        cand: c,
+        phys,
+        vet,
+        ml,
+        name,
+        period: Number(c.period || 0),
+        periodStr: Number(c.period || 0).toFixed(4),
+        depth_ppm: Number(c.depth_ppm || 0),
+        depthStr: Number(c.depth_ppm || 0).toFixed(1),
+        duration_hours: Number(c.duration_hours || 0),
+        durStr: Number(c.duration_hours || 0).toFixed(2),
+        rp_rearth: phys.rp_rearth != null ? Number(phys.rp_rearth) : -1,
+        rpStr: phys.rp_rearth != null ? Number(phys.rp_rearth).toFixed(2) : "n/a",
+        size_class: phys.size_class || "n/a",
+        teq_k: phys.teq_k != null ? Number(phys.teq_k) : -1,
+        teqStr: phys.teq_k != null ? `${Number(phys.teq_k).toFixed(0)} K` : "n/a",
+        insolation: phys.insolation_earth != null ? Number(phys.insolation_earth) : -1,
+        insolStr: phys.insolation_earth != null ? Number(phys.insolation_earth).toFixed(2) : "n/a",
+        hz: hzTxt,
+        snr: Number(c.snr || 0),
+        snrStr: Number(c.snr || 0).toFixed(1),
+        confidence: conf.num,
+        confStr: conf.text,
+        verdict: displayVerdict,
+        matches_nasa: agreesTxt,
+      };
+    });
+  }
+
+  function renderStarOverviewTable(rows) {
+    const tableWrap = document.getElementById("sp-icet-table-wrap");
+    if (!tableWrap) return;
+    const visCols = STAR_TABLE_COLS.filter(c => STAR_TABLE_STATE.visibleCols.has(c.key));
+    const q = STAR_TABLE_STATE.filterText.trim().toLowerCase();
+
+    const filtered = rows.filter(r => {
+      if (!q) return true;
+      return [r.name, r.size_class, r.verdict, r.matches_nasa, r.hz, r.periodStr, r.rpStr].some(v =>
+        String(v).toLowerCase().includes(q)
+      );
+    });
+
+    const sortKey = STAR_TABLE_STATE.sortCol;
+    const asc = STAR_TABLE_STATE.sortAsc ? 1 : -1;
+    filtered.sort((a, b) => {
+      const av = a[sortKey], bv = b[sortKey];
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * asc;
+      return String(av).localeCompare(String(bv)) * asc;
+    });
+
+    const cellText = (r, key) => {
+      switch (key) {
+        case "name": return `<strong>${r.name}</strong>`;
+        case "period": return r.periodStr;
+        case "depth_ppm": return r.depthStr;
+        case "duration_hours": return r.durStr;
+        case "rp_rearth": return r.rpStr;
+        case "size_class": return r.size_class;
+        case "teq_k": return r.teqStr;
+        case "insolation": return r.insolStr;
+        case "hz": return r.hz;
+        case "snr": return r.snrStr;
+        case "confidence": return r.confStr;
+        case "verdict": {
+          const cls = r.verdict === "PLANET CANDIDATE" ? "verdict-planet"
+            : (r.verdict === "LIKELY FALSE POSITIVE" ? "verdict-fp"
+              : (r.verdict === "INSUFFICIENT EVIDENCE" ? "verdict-insuff" : "verdict-review"));
+          return `<span class="verdict-pill ${cls}" style="padding:3px 10px;font-size:12px;">${r.verdict}</span>`;
+        }
+        case "matches_nasa": return r.matches_nasa;
+        default: return "n/a";
+      }
+    };
+
+    const hdrs = visCols.map(c => {
+      const arrow = STAR_TABLE_STATE.sortCol === c.key ? (STAR_TABLE_STATE.sortAsc ? " ▲" : " ▼") : "";
+      return `<th data-icet-sort="${c.key}">${c.label}${arrow}</th>`;
+    }).join("");
+
+    const bodyRows = filtered.length
+      ? filtered.map(r => `<tr>${visCols.map(c => `<td>${cellText(r, c.key)}</td>`).join("")}</tr>`).join("")
+      : `<tr><td colspan="${Math.max(1, visCols.length)}" style="color:#94a3b8;">No matching signals for filter "${STAR_TABLE_STATE.filterText}".</td></tr>`;
+
+    tableWrap.innerHTML = `<table class="icet-table"><thead><tr>${hdrs}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+    tableWrap.querySelectorAll("[data-icet-sort]").forEach(th => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.icetSort;
+        if (STAR_TABLE_STATE.sortCol === k) STAR_TABLE_STATE.sortAsc = !STAR_TABLE_STATE.sortAsc;
+        else { STAR_TABLE_STATE.sortCol = k; STAR_TABLE_STATE.sortAsc = true; }
+        renderStarOverviewTable(rows);
+      });
+    });
+    return filtered;
+  }
+
+  async function renderStarPage() {
+    if (!APP.starResp) return;
+    const snap = await ensureArchiveSnapshot();
+    const { star_key, star_meta, star_data, mission_profile } = APP.starResp;
+    const slug = starKeyToSlug(star_key);
+    const displayStar = star_data?.label || star_key;
+    const cands = star_data?.candidates || [];
+    const mp = mission_profile || {};
+
+    const titleEl = document.getElementById("sp-title");
+    const kickEl = document.getElementById("sp-meta-kicker");
+    const topCta = document.getElementById("sp-top-analysis-cta");
+    const botCta = document.getElementById("sp-bottom-analysis-cta");
+    const ctaHead = document.getElementById("sp-cta-heading");
+    if (titleEl) titleEl.textContent = displayStar;
+    if (kickEl) kickEl.textContent = `${star_meta?.mission || mp.mission || "Kepler"} · ${star_meta?.catalog_id || star_key} · ${cands.length} Signal${cands.length === 1 ? "" : "s"}`;
+    if (topCta) { topCta.href = `#/star/${slug}/analysis`; topCta.textContent = `Check the analysis of ${displayStar} →`; }
+    if (botCta) { botCta.href = `#/star/${slug}/analysis`; botCta.textContent = `Check the analysis of ${displayStar} →`; }
+    if (ctaHead) ctaHead.textContent = `Open full Vetting Workbench, Triage & Stress Lab for ${displayStar}`;
+
+    const ovHost = document.getElementById("star-overview-host");
+    if (!ovHost) return;
+
+    const catIds = [
+      star_meta?.catalog_id,
+      star_meta?.kepid ? `KIC ${star_meta.kepid}` : null,
+      star_meta?.tic_id ? `TIC ${star_meta.tic_id}` : null,
+    ].filter((v, i, a) => v && a.indexOf(v) === i).join(" · ") || "n/a";
+
+    const missionStr = star_meta?.mission || mp.mission || "n/a";
+    const spClass = star_meta?.spectral_class || "n/a";
+    const teffStr = star_meta?.teff_k != null ? `${Number(star_meta.teff_k).toFixed(0)} K` : "n/a";
+    const radStr = (star_meta?.radius_solar ?? star_meta?.r_star_solar) != null ? `${Number(star_meta.radius_solar ?? star_meta.r_star_solar).toFixed(3)} R☉` : "n/a";
+    const massStr = star_meta?.mass_solar != null ? `${Number(star_meta.mass_solar).toFixed(3)} M☉` : "n/a";
+    const rhoVal = star_meta?.density_g_cm3 ?? star_meta?.rho_g_cm3;
+    const rhoStr = rhoVal != null ? `${Number(rhoVal).toFixed(2)} g/cm³` : "n/a";
+    const lumStr = star_meta?.luminosity_solar != null ? `${Number(star_meta.luminosity_solar).toFixed(3)} L☉` : "n/a";
+    const distStr = star_meta?.distance_pc != null ? `${Number(star_meta.distance_pc).toFixed(1)} pc` : "n/a";
+    const baseStr = star_data?.time_span_days != null ? `${Number(star_data.time_span_days).toFixed(1)} d` : "n/a";
+
+    const rows = buildStarPlanetRows(star_key, star_meta, cands, snap);
+
+    const accHtml = rows.length ? rows.map((r, ri) => {
+      const c = r.cand, p = r.phys, vet = r.vet;
+      const gates = vet.gates || [];
+      const gatesHtml = gates.map(g => {
+        const cls = g.flagged ? (g.severity === "HARD" ? "hard" : "soft") : "";
+        const icon = g.flagged ? (g.severity === "HARD" ? "🔴" : "🟠") : "🟢";
+        return `<div class="gate-card ${cls}" style="font-size:16px;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;">
+            <span>${icon} ${g.name}</span>
+            <span>${g.flagged ? "FLAGGED" : "PASS"} [${g.severity}]</span>
+          </div>
+          <p style="margin:6px 0 0;color:#cbd5e1;font-size:16px;">${g.reason}</p>
+        </div>`;
+      }).join("");
+      const bulletsHtml = (c.evidence_bullets || []).map(b => `<li>${b}</li>`).join("");
+      return `
+        <details class="planet-acc"${ri === 0 ? " open" : ""}>
+          <summary>
+            <span>${r.name} &nbsp;<span style="color:#94a3b8;font-weight:500;">P = ${r.periodStr} d · ${r.rpStr} R⊕</span></span>
+            <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <span class="verdict-pill ${r.verdict === "PLANET CANDIDATE" ? "verdict-planet" : (r.verdict === "LIKELY FALSE POSITIVE" ? "verdict-fp" : (r.verdict === "INSUFFICIENT EVIDENCE" ? "verdict-insuff" : "verdict-review"))}">${r.verdict}</span>
+              <span style="font-size:13px;font-family:var(--font-mono);color:#cbd5e1;">NASA: ${r.matches_nasa}</span>
+            </span>
+          </summary>
+          <div class="planet-acc-body">
+            <div class="acc-param-grid">
+              <div class="ov-param"><div class="ov-lbl">Orbital Period</div><div class="ov-val">${Number(c.period).toFixed(5)} ± ${Number(c.period_err || 0.0001).toFixed(5)} d</div></div>
+              <div class="ov-param"><div class="ov-lbl">Transit Depth (β-adj)</div><div class="ov-val">${Number(c.depth_ppm).toFixed(1)} ± ${Number(c.depth_ppm_err || 0).toFixed(1)} ppm</div></div>
+              <div class="ov-param"><div class="ov-lbl">Transit Duration T14</div><div class="ov-val">${Number(c.duration_hours).toFixed(2)} ± ${Number(c.duration_hours_err || 0).toFixed(2)} h</div></div>
+              <div class="ov-param"><div class="ov-lbl">Radius &amp; Semi-major a</div><div class="ov-val">${r.rpStr} R⊕ · ${fmtVal(p.a_au, " AU", 3)}</div></div>
+              <div class="ov-param"><div class="ov-lbl">Impact Parameter b</div><div class="ov-val">${fmtVal(c.impact_parameter, "", 2)}</div></div>
+              <div class="ov-param"><div class="ov-lbl">Equil. Temp (A_B = 0.3)</div><div class="ov-val">${r.teqStr}</div><div class="ov-sub">${p.hz_status || ""}</div></div>
+              <div class="ov-param"><div class="ov-lbl">Pont β &amp; SNR</div><div class="ov-val">${fmtVal(c.beta_red_noise, "×", 2)} · SNR ${r.snrStr}</div></div>
+              <div class="ov-param"><div class="ov-lbl">Odd / Even Depth</div><div class="ov-val">${fmtVal(c.depth_odd_ppm, "", 0)} vs ${fmtVal(c.depth_even_ppm, " ppm", 0)}</div><div class="ov-sub">${fmtVal(c.odd_even_mismatch, "σ", 2)} mismatch</div></div>
+            </div>
+            <div style="margin-bottom:12px;">
+              <div class="ov-lbl" style="margin-bottom:6px;">5 Physics Vetting Gates</div>
+              ${gatesHtml || `<p style="color:#94a3b8;">No physics gate breakdown attached to this signal.</p>`}
+            </div>
+          </div>
+        </details>`;
+    }).join("") : `<p style="color:#94a3b8;margin-top:12px;">0 periodic transit candidates detected for ${displayStar}.</p>`;
+
+    ovHost.innerHTML = `
+      <div class="glass-panel ov-card">
+        <div class="ov-header-row">
+          <div>
+            <div class="chapter-k">HOST STAR PARAMETERS</div>
+            <h2 style="margin:4px 0 0;font-size:24px;">${displayStar}</h2>
+          </div>
+          <span class="verdict-pill ${mp.insufficient_evidence ? "verdict-insuff" : "verdict-planet"}">${missionStr} · ${baseStr} · ${catIds}</span>
+        </div>
+        <div class="ov-param-grid">
+          <div class="ov-param"><div class="ov-lbl">Mission</div><div class="ov-val">${missionStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Spectral Class</div><div class="ov-val">${spClass}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Effective Temp (Teff)</div><div class="ov-val">${teffStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Stellar Radius</div><div class="ov-val">${radStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Stellar Mass</div><div class="ov-val">${massStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Stellar Density (ρ★)</div><div class="ov-val">${rhoStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Luminosity</div><div class="ov-val">${lumStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Distance</div><div class="ov-val">${distStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Light-Curve Span</div><div class="ov-val">${baseStr}</div></div>
+          <div class="ov-param"><div class="ov-lbl">Detected Signals</div><div class="ov-val">${cands.length}</div></div>
+        </div>
+      </div>
+
+      <div class="glass-panel ov-card">
+        <div class="ov-header-row">
+          <div>
+            <div class="chapter-k">PLANET &amp; SIGNAL TABLE</div>
+            <h2 style="margin:4px 0 0;font-size:22px;">Detected Signals in ${displayStar} (${rows.length})</h2>
+          </div>
+        </div>
+        <div class="icet-bar">
+          <input type="search" id="sp-icet-filter" class="icet-filter" placeholder="Filter rows (name, verdict, size...)" value="${STAR_TABLE_STATE.filterText}" />
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="icet-col-wrap">
+              <button type="button" class="btn-pill" id="sp-icet-col-btn">Columns (${STAR_TABLE_STATE.visibleCols.size}/${STAR_TABLE_COLS.length}) ▾</button>
+              <div class="icet-col-pop" id="sp-icet-col-pop">
+                ${STAR_TABLE_COLS.map(c => `<label class="icet-col-chk"><input type="checkbox" data-icet-col="${c.key}" ${STAR_TABLE_STATE.visibleCols.has(c.key) ? "checked" : ""}/> ${c.label}</label>`).join("")}
+              </div>
+            </div>
+            <button type="button" class="btn-pill" id="sp-icet-csv-btn">Download CSV ⬇</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="sp-icet-table-wrap"></div>
+        <div style="margin-top:18px;">
+          <div class="chapter-k">PER-SIGNAL PARAMETER &amp; VETTING DOSSIERS</div>
+          ${accHtml}
+        </div>
+      </div>`;
+
+    let latestFiltered = renderStarOverviewTable(rows);
+    const fInput = document.getElementById("sp-icet-filter");
+    if (fInput) {
+      fInput.addEventListener("input", () => {
+        STAR_TABLE_STATE.filterText = fInput.value;
+        latestFiltered = renderStarOverviewTable(rows);
+      });
+    }
+    const colBtn = document.getElementById("sp-icet-col-btn");
+    const colPop = document.getElementById("sp-icet-col-pop");
+    if (colBtn && colPop) {
+      colBtn.addEventListener("click", (e) => { e.stopPropagation(); colPop.classList.toggle("open"); });
+      colPop.querySelectorAll("[data-icet-col]").forEach(chk => {
+        chk.addEventListener("change", () => {
+          const k = chk.dataset.icetCol;
+          if (chk.checked) STAR_TABLE_STATE.visibleCols.add(k);
+          else if (STAR_TABLE_STATE.visibleCols.size > 1) STAR_TABLE_STATE.visibleCols.delete(k);
+          else chk.checked = true;
+          colBtn.textContent = `Columns (${STAR_TABLE_STATE.visibleCols.size}/${STAR_TABLE_COLS.length}) ▾`;
+          latestFiltered = renderStarOverviewTable(rows);
+        });
+      });
+    }
+    const csvBtn = document.getElementById("sp-icet-csv-btn");
+    if (csvBtn) {
+      csvBtn.addEventListener("click", () => {
+        const visCols = STAR_TABLE_COLS.filter(c => STAR_TABLE_STATE.visibleCols.has(c.key));
+        const header = visCols.map(c => `"${c.label}"`).join(",");
+        const csvCell = (r, key) => {
+          const raw = {
+            name: r.name, period: r.periodStr, depth_ppm: r.depthStr, duration_hours: r.durStr,
+            rp_rearth: r.rpStr, size_class: r.size_class, teq_k: r.teqStr, insolation: r.insolStr,
+            hz: r.hz, snr: r.snrStr, confidence: r.confStr, verdict: r.verdict, matches_nasa: r.matches_nasa,
+          }[key] ?? "n/a";
+          return `"${String(raw).replace(/"/g, '""')}"`;
+        };
+        const lines = (latestFiltered || rows).map(r => visCols.map(c => csvCell(r, c.key)).join(","));
+        downloadBlob([header, ...lines].join("\n"), `${slug}_planets.csv`, "text/csv");
+      });
+    }
+    if (typeof renderStarArchivePlots === "function") renderStarArchivePlots();
+    if (typeof renderStarAnatomyStory === "function") renderStarAnatomyStory();
+  }
+
+  // ==================== PHASE 3: 4 OFFLINE ARCHIVE PLOTS ====================
+  async function renderArchivePlotsInto(containerId, starResp) {
+    const host = document.getElementById(containerId);
+    if (!host || !starResp) return;
+    await ensurePlotly();
+    const snap = await ensureArchiveSnapshot();
+    const { star_key, star_meta, star_data } = starResp;
+    const displayStar = star_data?.label || star_key;
+    const cands = star_data?.candidates || [];
+
+    if (!snap || snap.missing || !Array.isArray(snap.confirmed)) {
+      host.innerHTML = `
+        <div class="glass-panel ov-card">
+          <div class="chapter-k">NASA EXOPLANET ARCHIVE CONTEXT · 4 POPULATION PLOTS</div>
+          <h2 style="margin:4px 0 8px;font-size:22px;">Archive Snapshot Not Cached</h2>
+          <p style="color:#fca5a5;">
+            snapshot not cached — <code>web/public/data/archive_snapshot.json</code> could not be loaded.
+            Run <code>scripts/prefetch_archive_tables.py</code> once before the demo to populate real confirmed-planet &amp; KOI/TOI tables offline.
+          </p>
+        </div>`;
+      return;
+    }
+
+    const snapDate = snap.snapshot_date || "cached snapshot";
+    const prefix = containerId;
+    host.innerHTML = `
+      <div class="glass-panel ov-card">
+        <div class="ov-header-row" style="margin-bottom:8px;">
+          <div>
+            <div class="chapter-k">EXOPLANET ARCHIVE POPULATION PLOTS · ${snapDate}</div>
+            <h2 style="margin:4px 0 0;font-size:22px;">${displayStar} in the Exoplanet Population</h2>
+          </div>
+        </div>
+        <div class="plots-4-grid">
+          <div class="glass-panel archive-plot-box"><div class="archive-plot-div" id="${prefix}-p1"></div></div>
+          <div class="glass-panel archive-plot-box"><div class="archive-plot-div" id="${prefix}-p2"></div></div>
+          <div class="glass-panel archive-plot-box"><div class="archive-plot-div" id="${prefix}-p3"></div></div>
+          <div class="glass-panel archive-plot-box"><div class="archive-plot-div" id="${prefix}-p4"></div></div>
+        </div>
+      </div>`;
+
+    const confirmed = snap.confirmed || [];
+    const hostTokens = getHostTokens(star_key, star_meta);
+    const starConfirmed = confirmed.filter(r =>
+      hostTokens.has(String(r.hostname || "").toLowerCase().replace(/[^a-z0-9]/g, ""))
+    );
+
+    const methodColors = {
+      "Transit": "#38bdf8",
+      "Radial Velocity": "#f59e0b",
+      "Microlensing": "#a855f7",
+      "Imaging": "#10b981",
+      "Transit Timing Variations": "#ec4899",
+    };
+    const normMethod = (m) => (methodColors[m] ? m : "Other");
+    const colorOf = (m) => methodColors[m] || "#94a3b8";
+    const legendCfg = { orientation: "h", y: -0.32, x: 0, font: { size: 12.5 } };
+    const marginCfg = { l: 68, r: 22, t: 48, b: 112 };
+
+    // --- CHART A: Exoplanet Radius vs Mass (log-x) ---
+    const rmByMethod = {};
+    for (const r of confirmed) {
+      if (r.pl_bmasse > 0 && r.pl_rade > 0) {
+        const m = normMethod(r.discoverymethod);
+        if (!rmByMethod[m]) rmByMethod[m] = { x: [], y: [], text: [] };
+        rmByMethod[m].x.push(r.pl_bmasse);
+        rmByMethod[m].y.push(r.pl_rade);
+        rmByMethod[m].text.push(`${r.pl_name} (${r.pl_bmasse} M⊕, ${r.pl_rade} R⊕)`);
+      }
+    }
+    const tracesA = Object.entries(rmByMethod).map(([m, d]) => ({
+      x: d.x, y: d.y, text: d.text, mode: "markers", type: "scatter", name: m,
+      marker: { size: 5, opacity: 0.45, color: colorOf(m) },
+      hovertemplate: "%{text}<extra>" + m + "</extra>",
+    }));
+    const starRM = starConfirmed.filter(r => r.pl_bmasse > 0 && r.pl_rade > 0);
+    const annA = [];
+    let shapesA = [];
+    if (starRM.length > 0) {
+      tracesA.push({
+        x: starRM.map(r => r.pl_bmasse), y: starRM.map(r => r.pl_rade),
+        text: starRM.map(r => `${r.pl_name}: ${r.pl_bmasse} M⊕, ${r.pl_rade} R⊕`),
+        mode: "markers",
+        name: displayStar,
+        marker: { size: 15, color: "rgba(250,204,21,0.28)", line: { width: 2.5, color: "#facc15" } },
+        hovertemplate: "<b>%{text}</b><extra>" + displayStar + "</extra>",
+      });
+    } else {
+      const radiiList = cands.map(c => c.physical?.rp_rearth).filter(v => v != null && v > 0);
+      shapesA = radiiList.slice(0, 4).map(rp => ({
+        type: "line", xref: "paper", yref: "y", x0: 0, x1: 1, y0: rp, y1: rp,
+        line: { color: "#facc15", width: 1.5, dash: "dot" },
+      }));
+      annA.push({
+        xref: "paper", yref: "paper", x: 0.03, y: 0.96, xanchor: "left", yanchor: "top", showarrow: false,
+        text: `<b>${displayStar}:</b> mass not measured (radius axis only)`,
+        font: { color: "#fde047", size: 12 }, bgcolor: "rgba(10,14,22,0.82)", bordercolor: "rgba(250,204,21,0.45)", borderpad: 5,
+      });
+    }
+    Plotly.react(`${prefix}-p1`, tracesA, plotLayout("Exoplanet Radius vs Mass", {
+      xaxis: { title: "Planet Mass (M⊕, log)", type: "log" },
+      yaxis: { title: "Planet Radius (R⊕, log)", type: "log" },
+      annotations: annA, shapes: shapesA, legend: legendCfg, margin: marginCfg,
+    }), PLOTLY_CFG);
+
+    // --- CHART B: Cumulative Exoplanet Discoveries by Year ---
+    const yearMap = {};
+    const yearsSet = new Set();
+    const methodsOrder = ["Transit", "Radial Velocity", "Microlensing", "Imaging", "Transit Timing Variations", "Other"];
+    for (const r of confirmed) {
+      const yr = Number(r.disc_year);
+      if (!yr || yr < 1990 || yr > 2030) continue;
+      yearsSet.add(yr);
+      const m = normMethod(r.discoverymethod);
+      if (!yearMap[m]) yearMap[m] = {};
+      yearMap[m][yr] = (yearMap[m][yr] || 0) + 1;
+    }
+    const yearsSorted = Array.from(yearsSet).sort((a, b) => a - b);
+    const tracesB = methodsOrder.map(m => {
+      let running = 0;
+      const cumY = yearsSorted.map(yr => {
+        running += (yearMap[m]?.[yr] || 0);
+        return running;
+      });
+      return {
+        x: yearsSorted, y: cumY, type: "bar", name: m, marker: { color: colorOf(m) },
+      };
+    });
+    const starYears = starConfirmed.map(r => Number(r.disc_year)).filter(y => y >= 1990).sort((a, b) => a - b);
+    const annB = [];
+    const shapesB = [];
+    if (starYears.length > 0) {
+      const y0 = starYears[0];
+      shapesB.push({ type: "line", xref: "x", yref: "paper", x0: y0, x1: y0, y0: 0, y1: 1, line: { color: "#facc15", width: 2.2, dash: "dash" } });
+      annB.push({
+        xref: "x", yref: "paper", x: y0, y: 0.95, text: `${displayStar} (${y0})`,
+        showarrow: true, arrowhead: 2, ax: -36, ay: 0,
+        font: { color: "#fde047", size: 12 }, bgcolor: "rgba(10,14,22,0.85)", bordercolor: "#facc15",
+      });
+    }
+    Plotly.react(`${prefix}-p2`, tracesB, plotLayout("Cumulative Exoplanet Discoveries by Year", {
+      barmode: "stack",
+      xaxis: { title: "Discovery Year" }, yaxis: { title: "Cumulative Confirmed Planets", type: "linear", rangemode: "tozero" },
+      shapes: shapesB, annotations: annB, legend: legendCfg, margin: marginCfg,
+    }), PLOTLY_CFG);
+
+    // --- CHART C: TESS & Kepler Candidate Radius vs Orbital Period (log-log) ---
+    const candBuckets = {
+      "Confirmed": { x: [], y: [], t: [], color: "#10b981" },
+      "Candidate": { x: [], y: [], t: [], color: "#38bdf8" },
+      "False Positive": { x: [], y: [], t: [], color: "rgba(239,68,68,0.55)" },
+    };
+    for (const c of (snap.candidates || [])) {
+      if (!(c.period > 0 && c.radius > 0)) continue;
+      const d = String(c.disp || "").toUpperCase();
+      let bucket = "Candidate";
+      if (d.includes("FALSE") || d === "FP" || d === "FA") bucket = "False Positive";
+      else if (d.includes("CONF") || d === "CP" || d === "KP") bucket = "Confirmed";
+      candBuckets[bucket].x.push(c.period);
+      candBuckets[bucket].y.push(c.radius);
+      candBuckets[bucket].t.push(`${c.id} (${c.mission} · ${c.disp})`);
+    }
+    const tracesC = Object.entries(candBuckets).map(([lbl, b]) => ({
+      x: b.x, y: b.y, text: b.t, mode: "markers", type: "scatter", name: lbl,
+      marker: { size: 5, opacity: 0.42, color: b.color },
+      hovertemplate: "%{text}<br>P=%{x:.2f} d · R=%{y:.2f} R⊕<extra></extra>",
+    }));
+    const sol = snap.solar_system_refs || [];
+    if (sol.length > 0) {
+      tracesC.push({
+        x: sol.map(s => s.pl_orbper), y: sol.map(s => s.pl_rade), text: sol.map(s => `${s.pl_name} (P=${s.pl_orbper}d, R=${s.pl_rade} R⊕)`),
+        mode: "markers", name: "Solar System",
+        marker: { size: 9, symbol: "diamond", color: "#e2e8f0", line: { width: 1.2, color: "#0f172a" } },
+        hovertemplate: "%{text}<extra>Solar System</extra>",
+      });
+    }
+    const kyberPts = cands.filter(c => Number(c.period) > 0 && Number(c.physical?.rp_rearth) > 0);
+    if (kyberPts.length > 0) {
+      tracesC.push({
+        x: kyberPts.map(c => Number(c.period)),
+        y: kyberPts.map(c => Number(c.physical.rp_rearth)),
+        text: kyberPts.map((c, idx) => `${resolvePlanetSignalName(star_key, star_meta, c, idx, snap)}: P=${Number(c.period).toFixed(2)}d, Rp=${Number(c.physical.rp_rearth).toFixed(2)} R⊕`),
+        mode: "markers",
+        name: displayStar,
+        marker: { size: 15, color: "rgba(250,204,21,0.3)", line: { width: 2.5, color: "#facc15" } },
+        hovertemplate: "<b>%{text}</b><extra>" + displayStar + "</extra>",
+      });
+    }
+    Plotly.react(`${prefix}-p3`, tracesC, plotLayout("TESS & Kepler Candidate Radius vs Period", {
+      xaxis: { title: "Orbital Period (days, log)", type: "log" },
+      yaxis: { title: "Planet Radius (R⊕, log)", type: "log" },
+      legend: legendCfg, margin: marginCfg,
+    }), PLOTLY_CFG);
+
+    // --- CHART D: Exoplanet Mass vs Period (log-log) ---
+    const mpByMethod = {};
+    for (const r of confirmed) {
+      if (r.pl_bmasse > 0 && r.pl_orbper > 0) {
+        const m = normMethod(r.discoverymethod);
+        if (!mpByMethod[m]) mpByMethod[m] = { x: [], y: [], text: [] };
+        mpByMethod[m].x.push(r.pl_orbper);
+        mpByMethod[m].y.push(r.pl_bmasse);
+        mpByMethod[m].text.push(`${r.pl_name} (P=${r.pl_orbper}d, M=${r.pl_bmasse} M⊕)`);
+      }
+    }
+    const tracesD = Object.entries(mpByMethod).map(([m, d]) => ({
+      x: d.x, y: d.y, text: d.text, mode: "markers", type: "scatter", name: m,
+      marker: { size: 5, opacity: 0.45, color: colorOf(m) },
+      hovertemplate: "%{text}<extra>" + m + "</extra>",
+    }));
+    const starMP = starConfirmed.filter(r => r.pl_bmasse > 0 && r.pl_orbper > 0);
+    const annD = [];
+    if (starMP.length > 0) {
+      tracesD.push({
+        x: starMP.map(r => r.pl_orbper), y: starMP.map(r => r.pl_bmasse),
+        text: starMP.map(r => `${r.pl_name}: P=${r.pl_orbper}d, M=${r.pl_bmasse} M⊕`),
+        mode: "markers",
+        name: displayStar,
+        marker: { size: 15, color: "rgba(250,204,21,0.28)", line: { width: 2.5, color: "#facc15" } },
+        hovertemplate: "<b>%{text}</b><extra>" + displayStar + "</extra>",
+      });
+    } else {
+      annD.push({
+        xref: "paper", yref: "paper", x: 0.03, y: 0.96, xanchor: "left", yanchor: "top", showarrow: false,
+        text: `<b>${displayStar}:</b> mass not measured`,
+        font: { color: "#fde047", size: 12 }, bgcolor: "rgba(10,14,22,0.82)", bordercolor: "rgba(250,204,21,0.45)", borderpad: 5,
+      });
+    }
+    Plotly.react(`${prefix}-p4`, tracesD, plotLayout("Exoplanet Mass vs Orbital Period", {
+      xaxis: { title: "Orbital Period (days, log)", type: "log" },
+      yaxis: { title: "Planet Mass (M⊕, log)", type: "log" },
+      annotations: annD, legend: legendCfg, margin: marginCfg,
+    }), PLOTLY_CFG);
+  }
+
+  function renderStarArchivePlots() {
+    if (APP.starResp) renderArchivePlotsInto("star-archive-plots-host", APP.starResp);
+  }
+
+  // ==================== PHASE 4: PER-STAR ANATOMY STORY ====================
+  async function renderStarAnatomyStory() {
+    const host = document.getElementById("star-anatomy-host");
+    if (!host || !APP.starResp) return;
+    await ensurePlotly();
+    const { star_key, star_meta, star_data, mission_profile } = APP.starResp;
+    const displayStar = star_data?.label || star_key;
+    const cands = star_data?.candidates || [];
+    const primary = cands[0] || null;
+    const dc = star_data?.depth_comparison || {};
+    const mp = mission_profile || {};
+    const snap = await ensureArchiveSnapshot();
+
+    const raw = star_data?.raw_series || {};
+    const kDepth = Number(dc.kyber_depth_ppm || primary?.depth_ppm || 0);
+    const nDepth = Number(dc.naive_depth_ppm || 0);
+    const pctPreserved = kDepth > 0 && nDepth > 0 ? Math.round((100 * nDepth) / kDepth) : null;
+
+    const cleanTxt = kDepth > 0 && pctPreserved !== null
+      ? `KYBER masks in-transit cadences before computing the rolling baseline, preserving <strong>${kDepth.toFixed(1)} ppm</strong> core depth whereas a naive unmasked rolling median attenuates the dip to <strong>${nDepth.toFixed(1)} ppm</strong> (${pctPreserved}% preserved).`
+      : `Masked iterative biweight detrending removes slow stellar rotation (${Number(star_data?.time_span_days || 0).toFixed(1)} d baseline, ${Number(star_data?.n_points || 0).toLocaleString()} cadences) without erasing narrow planetary dips.`;
+
+    const sdeTxt = primary
+      ? `Box Least Squares → Transit Least Squares locked onto <strong>P = ${Number(primary.period).toFixed(4)} d</strong> with <strong>TLS SDE = ${Number(primary.sde).toFixed(1)}</strong> (BLS SDE = ${Number(primary.bls_sde || primary.sde).toFixed(1)}, SNR = ${Number(primary.snr).toFixed(1)}).`
+      : `Iterative BLS/TLS searched the detrended flux across this ${Number(star_data?.time_span_days || 0).toFixed(1)} d baseline; no periodic peak cleared KYBER's detection gate (SDE threshold).`;
+
+    const primaryGates = primary?.vetting?.gates || [];
+    const gateChipsHtml = primaryGates.map(g => {
+      const cls = g.flagged ? (g.severity === "HARD" ? "hard" : "soft") : "";
+      const icon = g.flagged ? (g.severity === "HARD" ? "🔴" : "🟠") : "🟢";
+      return `<div class="gate-chip ${cls}" style="font-size:13px;padding:6px 12px;">${icon} ${g.name}: ${g.flagged ? `FLAG (${g.severity})` : "PASS"}</div>`;
+    }).join("") || `<span style="color:#94a3b8;">No candidate signals to vet on this target.</span>`;
+
+    const isImpostor = cands.some(c =>
+      c.ml?.final_verdict === "LIKELY FALSE POSITIVE" ||
+      c.physical?.is_eb_companion ||
+      (c.vetting?.gates || []).some(g => g.flagged && g.severity === "HARD")
+    );
+
+    const signalReasonsHtml = cands.length ? cands.map((c, idx) => {
+      const name = resolvePlanetSignalName(star_key, star_meta, c, idx, snap);
+      const ml = c.ml || {};
+      const vet = c.vetting || {};
+      const verdict = c.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : (ml.final_verdict || "n/a");
+      const conf = formatConfidenceCap(c).text;
+      const flagged = (vet.gates || []).filter(g => g.flagged);
+      const passedCount = (vet.gates || []).length - flagged.length;
+      const cls = verdict === "PLANET CANDIDATE" ? "verdict-planet"
+        : (verdict === "LIKELY FALSE POSITIVE" ? "verdict-fp"
+          : (verdict === "INSUFFICIENT EVIDENCE" ? "verdict-insuff" : "verdict-review"));
+
+      const reasonSummary = flagged.length
+        ? `KYBER flagged <strong>${name}</strong> on ${flagged.map(g => `${g.name} [${g.severity}]`).join(", ")}: ${flagged.map(g => g.reason).join(" · ")}`
+        : `KYBER accepted <strong>${name}</strong> with ${passedCount}/5 physics gates clean: consistent odd (${Number(c.depth_odd_ppm || c.depth_ppm).toFixed(0)} ppm) vs even (${Number(c.depth_even_ppm || c.depth_ppm).toFixed(0)} ppm) transits (${Number(c.odd_even_mismatch || 0).toFixed(2)}σ), no secondary eclipse, and duration matching Kepler's 3rd Law.`;
+
+      return `
+        <div class="ov-param" style="margin-top:10px;${flagged.some(g => g.severity === "HARD") ? "border-color:rgba(239,68,68,0.45);background:rgba(127,29,29,0.18);" : ""}">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:17px;color:#f8fafc;">${name} &nbsp;<span style="color:#94a3b8;font-weight:500;">P = ${Number(c.period).toFixed(4)} d · δ = ${Number(c.depth_ppm).toFixed(1)} ppm</span></strong>
+            <span class="verdict-pill ${cls}">${verdict} · Score ${conf}</span>
+          </div>
+          <p style="margin:0;color:#cbd5e1;">${reasonSummary}</p>
+          ${c.scientific_conclusion ? `<p style="margin:6px 0 0;color:#7dd3fc;"><strong>Summary:</strong> ${c.scientific_conclusion}</p>` : ""}
+        </div>`;
+    }).join("") : `<div class="ov-param" style="margin-top:10px;"><p style="margin:0;color:#94a3b8;">${mp.insufficient_evidence ? "Baseline is short (" + Number(star_data?.time_span_days || 0).toFixed(1) + " d); multi-sector stitching is required before ruling out longer-period planets." : "No periodic transit candidates surpassed the detection threshold in this light curve."}</p></div>`;
+
+    host.innerHTML = `
+      <div class="glass-panel ov-card">
+        <div class="ov-header-row">
+          <div>
+            <div class="chapter-k">SIGNAL PIPELINE GRAPHS</div>
+            <h2 style="margin:4px 0 0;font-size:24px;">${displayStar} — Light Curve, Cleaning &amp; Vetting</h2>
+          </div>
+        </div>
+        <div class="anat-story-grid">
+          <div class="glass-panel anat-story-step">
+            <h3 style="margin:0;">01 · Raw Light Curve</h3>
+            <div id="sp-anat-raw" style="width:100%;height:280px;"></div>
+          </div>
+          <div class="glass-panel anat-story-step">
+            <h3 style="margin:0;">02 · Transit-Safe vs. Naive Detrending</h3>
+            <div id="sp-anat-clean" style="width:100%;height:280px;"></div>
+          </div>
+          <div class="glass-panel anat-story-step">
+            <h3 style="margin:0;">03 · BLS Periodogram</h3>
+            <div id="sp-anat-bls" style="width:100%;height:280px;"></div>
+          </div>
+          <div class="glass-panel anat-story-step">
+            <h3 style="margin:0;">04 · Phase-Folded Profile &amp; 5 Gates</h3>
+            <div class="gate-pill-row" style="margin:4px 0;">${gateChipsHtml}</div>
+            <div id="sp-anat-fold" style="width:100%;height:245px;"></div>
+          </div>
+        </div>
+      </div>`;
+
+    if (raw.time && raw.flux) {
+      Plotly.react("sp-anat-raw", [
+        { x: raw.time, y: raw.flux, mode: "markers", marker: { size: 2.5, color: "rgba(148,163,184,0.5)" }, name: "Raw Flux" },
+        { x: raw.time, y: raw.trend, mode: "lines", line: { color: "#f59e0b", width: 1.8 }, name: "Masked Trend" },
+      ], plotLayout("", { margin: { l: 48, r: 10, t: 10, b: 32 }, xaxis: { title: "Time (d)" }, yaxis: { title: "Flux" }, showlegend: true, legend: { orientation: "h", y: 1.15 } }), PLOTLY_CFG);
+    }
+
+    const cleanTraces = [];
+    if (star_data?.naive_series) cleanTraces.push({ x: star_data.naive_series.time, y: star_data.naive_series.flux, mode: "markers", marker: { size: 2.5, color: "rgba(244,63,94,0.45)" }, name: "Naive Median" });
+    if (star_data?.clean_series) cleanTraces.push({ x: star_data.clean_series.time, y: star_data.clean_series.flux, mode: "markers", marker: { size: 2.5, color: "rgba(56,189,248,0.72)" }, name: "KYBER Safe" });
+    Plotly.react("sp-anat-clean", cleanTraces, plotLayout("", { margin: { l: 48, r: 10, t: 10, b: 32 }, xaxis: { title: "Time (d)" }, yaxis: { title: "Normalized Flux" }, legend: { orientation: "h", y: 1.15 } }), PLOTLY_CFG);
+
+    const bls = primary?.bls_periodogram || {};
+    if (bls.periods && bls.periods.length > 2) {
+      const mx = Math.max(...bls.power, 1e-6);
+      Plotly.react("sp-anat-bls", [
+        { x: bls.periods, y: bls.power, mode: "lines", line: { color: "#38bdf8", width: 1.5 }, fill: "tozeroy", fillcolor: "rgba(56,189,248,0.12)", name: "BLS Power" },
+        { x: [primary.period, primary.period], y: [0, mx * 1.04], mode: "lines", line: { color: "#10b981", width: 2, dash: "dash" }, name: `P=${Number(primary.period).toFixed(3)}d` },
+      ], plotLayout("", { margin: { l: 48, r: 10, t: 10, b: 32 }, xaxis: { title: "Period (d)" }, yaxis: { title: "Power" }, legend: { orientation: "h", y: 1.15 } }), PLOTLY_CFG);
+    } else {
+      Plotly.react("sp-anat-bls", [], plotLayout("No periodic peak above threshold", { margin: { l: 40, r: 10, t: 36, b: 28 } }), PLOTLY_CFG);
+    }
+
+    if (primary && primary.folded?.phase) {
+      const durPh = primary.duration_days / Math.max(primary.period, 1e-6);
+      const hw = isImpostor ? 0.55 : Math.min(0.45, Math.max(0.01, 2.5 * durPh));
+      const xs = [], ys = [], mxs = [], mys = [];
+      (primary.folded.phase || []).forEach((v, i) => {
+        if (Math.abs(v) <= hw) { xs.push(v); ys.push((primary.folded.flux[i] - 1) * 1e6); }
+      });
+      (primary.folded.model_phase || []).forEach((v, i) => {
+        if (Math.abs(v) <= hw) { mxs.push(v); mys.push((primary.folded.model_flux[i] - 1) * 1e6); }
+      });
+      Plotly.react("sp-anat-fold", [
+        { x: xs, y: ys, mode: "markers", marker: { size: 3.5, color: isImpostor ? "rgba(239,68,68,0.6)" : "rgba(56,189,248,0.65)" }, name: "Folded Flux" },
+        { x: mxs, y: mys, mode: "lines", line: { color: "#f59e0b", width: 2 }, name: "Model Fit" },
+      ], plotLayout(isImpostor ? "Full Phase Fold (check Phase ±0.5 secondary dip)" : "Phase-Folded Transit Profile", {
+        margin: { l: 52, r: 10, t: 28, b: 32 }, xaxis: { title: "Orbital Phase" }, yaxis: { title: "ΔFlux (ppm)" }, showlegend: false,
+      }), PLOTLY_CFG);
+    } else {
+      Plotly.react("sp-anat-fold", [], plotLayout("No transit profile (0 signals detected)", { margin: { l: 40, r: 10, t: 36, b: 28 } }), PLOTLY_CFG);
+    }
+  }
+
+  function setupStarSearch() {
+    const input = document.getElementById("star-search-input");
+    const pop = document.getElementById("star-search-results");
+    if (!input || !pop) return;
+    let activeIdx = -1;
+    let currentMatches = [];
+
+    const closePop = () => {
+      pop.classList.remove("open");
+      activeIdx = -1;
+    };
+
+    const scoreMatch = (s, qRaw, qNorm) => {
+      if (!qNorm) return 1;
+      const fields = [s.short_label, s.key, s.slug, s.catalog_id, s.kepid ? `KIC ${s.kepid}` : "", s.tic_id ? `TIC ${s.tic_id}` : "", ...(s.aliases || [])];
+      let best = 0;
+      for (const f of fields) {
+        if (!f) continue;
+        const fn = normSearchStr(f);
+        const fl = String(f).toLowerCase();
+        if (fl === qRaw || fn === qNorm) best = Math.max(best, 100);
+        else if (fn.startsWith(qNorm)) best = Math.max(best, 80);
+        else if (fn.includes(qNorm) || fl.includes(qRaw)) best = Math.max(best, 60);
+        else {
+          const compactF = fn.replace(/\s+/g, "");
+          const compactQ = qNorm.replace(/\s+/g, "");
+          if (compactQ && compactF.includes(compactQ)) best = Math.max(best, 50);
+        }
+      }
+      return best;
+    };
+
+    const renderSuggestions = (query) => {
+      const qRaw = String(query || "").trim().toLowerCase();
+      const qNorm = normSearchStr(query);
+      const list = APP.starList || [];
+
+      if (!qNorm) {
+        currentMatches = list.slice(0, 12);
+      } else {
+        currentMatches = list
+          .map(s => ({ star: s, score: scoreMatch(s, qRaw, qNorm) }))
+          .filter(x => x.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .map(x => x.star)
+          .slice(0, 18);
+      }
+      activeIdx = currentMatches.length > 0 ? 0 : -1;
+
+      if (currentMatches.length === 0) {
+        const availHtml = list.slice(0, 24).map(s => {
+          const sigN = s.signal_count ?? 0;
+          return `<button type="button" class="search-item" data-pick-slug="${s.slug}">
+            <span class="search-item-main">${s.short_label}<small>${s.catalog_id || s.key}</small></span>
+            <span style="display:flex;gap:6px;align-items:center;">
+              <span class="search-mission-badge">${s.mission || "Kepler"}</span>
+              <span class="search-sig-badge">${sigN} sig</span>
+            </span>
+          </button>`;
+        }).join("");
+        pop.innerHTML = `<div class="search-empty-msg">Not in the offline cache. Available stars (${list.length}):</div>${availHtml}`;
+      } else {
+        pop.innerHTML = currentMatches.map((s, idx) => {
+          const sigN = s.signal_count ?? 0;
+          return `<button type="button" class="search-item${idx === activeIdx ? " active" : ""}" data-pick-slug="${s.slug}" role="option">
+            <span class="search-item-main">${s.short_label}<small>${s.catalog_id || s.detail_label || s.key}</small></span>
+            <span style="display:flex;gap:6px;align-items:center;">
+              <span class="search-mission-badge">${s.mission || "Kepler"}</span>
+              <span class="search-sig-badge">${sigN} ${sigN === 1 ? "signal" : "signals"}</span>
+            </span>
+          </button>`;
+        }).join("");
+      }
+
+      pop.querySelectorAll("[data-pick-slug]").forEach(btn => {
+        btn.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          const slug = btn.dataset.pickSlug;
+          input.value = "";
+          closePop();
+          navigateTo(`#/star/${slug}`);
+        });
+      });
+      pop.classList.add("open");
+    };
+
+    input.addEventListener("focus", () => renderSuggestions(input.value));
+    input.addEventListener("input", () => renderSuggestions(input.value));
+    input.addEventListener("keydown", (e) => {
+      const items = pop.querySelectorAll("[data-pick-slug]");
+      if (e.key === "ArrowDown" && items.length) {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % items.length;
+        items.forEach((el, i) => el.classList.toggle("active", i === activeIdx));
+        items[activeIdx].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "ArrowUp" && items.length) {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle("active", i === activeIdx));
+        items[activeIdx].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (currentMatches.length > 0) {
+          const chosen = currentMatches[Math.max(0, activeIdx)] || currentMatches[0];
+          input.value = "";
+          closePop();
+          navigateTo(`#/star/${chosen.slug}`);
+        } else {
+          const fallbackSlug = normSearchStr(input.value).replace(/\s+/g, "-") || "unknown";
+          closePop();
+          navigateTo(`#/star/${fallbackSlug}`);
+        }
+      } else if (e.key === "Escape") {
+        closePop();
+        input.blur();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!document.getElementById("star-search-wrap")?.contains(e.target)) closePop();
+    });
+  }
+
   // ==================== BOOTSTRAP ====================
   async function boot() {
-    document.querySelectorAll(".top-navbar .nav-pill").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
     document.querySelectorAll("#analysis-subnav .nav-pill").forEach(b => b.addEventListener("click", () => switchSubView(b.dataset.sub)));
-    document.getElementById("btn-news-to-anatomy").addEventListener("click", () => switchView("anatomy"));
+    document.getElementById("btn-news-to-anatomy").addEventListener("click", () => navigateTo("#/anatomy"));
+    document.getElementById("btn-reset-demo")?.addEventListener("click", async () => {
+      const sInp = document.getElementById("star-search-input");
+      if (sInp) sInp.value = "";
+      document.getElementById("star-search-results")?.classList.remove("open");
+      document.getElementById("controls-drawer")?.classList.add("closed");
+      APP.selectedCandIdx = 0;
+      await loadStar("Kepler-10");
+      navigateTo("#/");
+    });
 
     document.getElementById("wb-cand-select").addEventListener("change", e => {
       APP.selectedCandIdx = Number(e.target.value);
@@ -2511,11 +3739,24 @@
     const starsData = await starsRes.json();
     APP.starList = starsData.stars || [];
     const sel = document.getElementById("global-star-select");
-    sel.innerHTML = APP.starList.map(s => `<option value="${s.key}">${s.short_label}</option>`).join("");
-    sel.addEventListener("change", () => loadStar(sel.value));
+    if (sel) {
+      sel.innerHTML = APP.starList.map(s => `<option value="${s.key}">${s.short_label}</option>`).join("");
+      sel.addEventListener("change", () => {
+        navigateTo(`#/star/${starKeyToSlug(sel.value)}`);
+      });
+    }
+    setupStarSearch();
 
     setupAnatomy();
-    await Promise.all([loadStar("Kepler-10"), loadNewsGallery()]);
+    window.addEventListener("hashchange", handleRouteChange);
+
+    if (!window.location.hash || window.location.hash === "#/" || window.location.hash === "#") {
+      await Promise.all([loadStar("Kepler-10"), loadNewsGallery()]);
+      updateNavbarCrumb("desktop", "Kepler-10");
+    } else {
+      await loadNewsGallery();
+      await handleRouteChange();
+    }
   }
 
   boot().catch(err => console.error("KYBER boot error:", err));
