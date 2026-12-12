@@ -477,8 +477,15 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
 .yt-link-card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.48); background: rgba(56, 189, 248, 0.10); }
 .yt-meta { font-family: var(--font-mono); font-size: 9.5px; color: #38bdf8; letter-spacing: 0.08em; text-transform: uppercase; }
 .yt-title { font-size: 13px; font-weight: 700; line-height: 1.38; margin-top: 3px; }
-.zoo-panel { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
-.zoo-list { display: flex; flex-direction: column; gap: 12px; }
+.zoo-panel { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 0; }
+.zoo-list {
+  display: flex; flex-direction: column; gap: 12px;
+  max-height: 416px; overflow-y: auto; padding-right: 6px;
+  scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.36) transparent;
+}
+.zoo-list::-webkit-scrollbar { width: 6px; }
+.zoo-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+.zoo-list::-webkit-scrollbar-track { background: transparent; }
 .zoo-card {
   display: flex; justify-content: space-between; align-items: center; gap: 14px;
   padding: 14px 16px; border-radius: 14px; text-decoration: none; color: #f8fafc;

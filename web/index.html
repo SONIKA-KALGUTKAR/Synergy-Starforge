@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="/styles.css?v=22" />
+  <link rel="stylesheet" href="/styles.css?v=23" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -151,13 +151,22 @@
           <div class="dock-card">
             <div class="dock-hdr"><span>PIPELINE STATUS</span><span id="card1-gates">5/5 GATES</span></div>
             <div style="display:flex; justify-content:center; align-items:center; flex:1; position:relative; z-index:2;">
-              <svg width="154" height="68" viewBox="0 0 154 68" fill="none" style="opacity:0.94;">
-                <path d="M44 35L94 14L112 24L62 45L44 35Z" stroke="rgba(241,245,249,0.78)" stroke-width="1.25"/>
-                <path d="M62 45L112 24L112 34L62 55L62 45Z" stroke="rgba(148,163,184,0.52)" stroke-width="1"/>
-                <path d="M28 42L44 35L62 45L46 52L28 42Z" stroke="rgba(226,232,240,0.45)" stroke-width="1"/>
-                <path d="M16 24L48 31M102 18L136 8" stroke="rgba(125,211,252,0.65)" stroke-width="1.2"/>
-                <ellipse cx="101" cy="19" rx="6" ry="8" transform="rotate(-22 101 19)" stroke="#7dd3fc" stroke-width="1.2"/>
-                <circle cx="54" cy="36" r="2.2" fill="#e2e8f0"/>
+              <svg width="154" height="68" viewBox="0 0 154 68" fill="none" style="opacity:0.95;" aria-label="Space telescope satellite">
+                <path d="M126 9L127.4 12.6L131 14L127.4 15.4L126 19L124.6 15.4L121 14L124.6 12.6Z" fill="#fde68a"/>
+                <path d="M118 17L98 25M121 20L101 28" stroke="rgba(125,211,252,0.55)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+                <polygon points="14,33 52,25 56,41 18,49" fill="rgba(56,189,248,0.12)" stroke="rgba(125,211,252,0.82)" stroke-width="1.2"/>
+                <path d="M26 30.5L30 46.5M39 27.8L43 43.8M16 41L54 33" stroke="rgba(125,211,252,0.42)" stroke-width="0.9"/>
+                <line x1="54" y1="33" x2="63" y2="35" stroke="rgba(241,245,249,0.75)" stroke-width="1.3"/>
+                <polygon points="98,35 136,27 140,43 102,51" fill="rgba(56,189,248,0.12)" stroke="rgba(125,211,252,0.82)" stroke-width="1.2"/>
+                <path d="M111 32.3L115 48.3M124 29.6L128 45.6M100 43L138 35" stroke="rgba(125,211,252,0.42)" stroke-width="0.9"/>
+                <line x1="91" y1="38" x2="100" y2="40" stroke="rgba(241,245,249,0.75)" stroke-width="1.3"/>
+                <rect x="63" y="29" width="28" height="20" rx="3" fill="rgba(15,23,42,0.85)" stroke="rgba(241,245,249,0.88)" stroke-width="1.3"/>
+                <path d="M72 29L84 16L97 23L87 34" fill="rgba(30,41,59,0.9)" stroke="rgba(241,245,249,0.88)" stroke-width="1.25" stroke-linejoin="round"/>
+                <ellipse cx="90.5" cy="19.5" rx="7.2" ry="3.2" transform="rotate(28 90.5 19.5)" fill="rgba(125,211,252,0.25)" stroke="#7dd3fc" stroke-width="1.35"/>
+                <path d="M70 49L77 56L84 49" stroke="rgba(241,245,249,0.65)" stroke-width="1.15"/>
+                <path d="M71 58.5Q77 62.5 83 58.5" stroke="#6ee7b7" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="71" cy="39" r="2.2" fill="#6ee7b7"/>
+                <line x1="76" y1="39" x2="86" y2="39" stroke="rgba(226,232,240,0.55)" stroke-width="1.1" stroke-linecap="round"/>
               </svg>
             </div>
             <div style="position:relative; z-index:2;">
@@ -366,6 +375,34 @@
                 <div>
                   <div class="zoo-name">Galaxy Zoo</div>
                   <div class="zoo-desc">Classify galaxy morphologies across deep-sky astronomical surveys in the flagship Zooniverse astronomy project.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/nora-eisner/planet-patrol" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Planet Patrol</div>
+                  <div class="zoo-desc">Inspect TESS difference images and photocenters to rule out background eclipsing binaries and pixel contamination.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/v-kostov/eclipsing-binary-patrol" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Eclipsing Binary Patrol</div>
+                  <div class="zoo-desc">Verify true eclipsing binary star systems in TESS light curves and separate secondary-eclipse impostors from planets.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/nora-eisner/planet-hunters-ngts" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Planet Hunters NGTS</div>
+                  <div class="zoo-desc">Search ground-based Next-Generation Transit Survey light curves for transiting exoplanets and odd-even binaries.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/nora-eisner/exoplanet-explorers" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Exoplanet Explorers</div>
+                  <div class="zoo-desc">Explore archived NASA Kepler/K2 transit light curves that helped uncover multi-planet systems like K2-288.</div>
                 </div>
                 <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
               </a>
