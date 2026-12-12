@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import plotly
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -38,6 +39,7 @@ from kyber.vet import vet_candidate
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 WEB_DIR = PROJECT_ROOT / "web"
+ASSETS_DIR = WEB_DIR / "assets"
 DEMO_RESULTS_PATH = CACHE_DIR / "demo_results.json"
 BENCHMARKS_PATH = DATA_DIR / "benchmarks.json"
 TRIAGE_CACHE_PATH = CACHE_DIR / "triage_cache.json"
@@ -81,7 +83,9 @@ CORE_PRESETS = [
 ]
 
 app = FastAPI(title="KYBER Exoplanet Signal Hunter API", version="2.0.0")
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 _RUNTIME_STAR_CACHE: dict[str, dict[str, Any]] = {}
+_ENRICHED_STAR_CACHE: dict[str, dict[str, Any]] = {}
 
 
 @functools.lru_cache(maxsize=1)
@@ -333,22 +337,31 @@ def serve_favicon() -> Response:
 
 @app.get("/styles.css")
 def serve_css() -> FileResponse:
-    return FileResponse(WEB_DIR / "styles.css", media_type="text/css")
+    return FileResponse(WEB_DIR / "styles.css", media_type="text/css", headers={"Cache-Control": "public, max-age=300"})
 
 
 @app.get("/app.js")
 def serve_js() -> FileResponse:
-    return FileResponse(WEB_DIR / "app.js", media_type="application/javascript")
+    return FileResponse(WEB_DIR / "app.js", media_type="application/javascript", headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/assets/{asset_path:path}")
+def serve_asset(asset_path: str) -> FileResponse:
+    assets_root = ASSETS_DIR.resolve()
+    target = (assets_root / asset_path).resolve()
+    if not target.is_relative_to(assets_root) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Asset not found")
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/vendor/three.min.js")
 def serve_three() -> FileResponse:
-    return FileResponse(STATIC_DIR / "three.min.js", media_type="application/javascript")
+    return FileResponse(STATIC_DIR / "three.min.js", media_type="application/javascript", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/vendor/OrbitControls.js")
 def serve_orbit_controls() -> FileResponse:
-    return FileResponse(STATIC_DIR / "OrbitControls.js", media_type="application/javascript")
+    return FileResponse(STATIC_DIR / "OrbitControls.js", media_type="application/javascript", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/vendor/plotly.min.js")
@@ -356,7 +369,7 @@ def serve_plotly() -> FileResponse:
     plotly_js = Path(plotly.__file__).resolve().parent / "package_data" / "plotly.min.js"
     if not plotly_js.exists():
         raise HTTPException(status_code=404, detail="plotly.min.js not found in environment")
-    return FileResponse(plotly_js, media_type="application/javascript")
+    return FileResponse(plotly_js, media_type="application/javascript", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/api/health")
@@ -404,8 +417,12 @@ def api_stars() -> dict[str, Any]:
 
 @app.get("/api/star/{star_key}")
 def api_get_star(star_key: str) -> JSONResponse:
+    if star_key in _ENRICHED_STAR_CACHE:
+        return JSONResponse(_ENRICHED_STAR_CACHE[star_key])
     star_data, blind_entry = _resolve_star_data(star_key)
-    return JSONResponse(_enrich_star_response(star_key, star_data, blind_entry))
+    enriched = _enrich_star_response(star_key, star_data, blind_entry)
+    _ENRICHED_STAR_CACHE[star_key] = enriched
+    return JSONResponse(enriched)
 
 
 @app.post("/api/star/{star_key}/rerun")
@@ -416,7 +433,9 @@ def api_rerun_star(star_key: str) -> JSONResponse:
         df = load_parquet(pq_path)
         res = _run_pipeline_df(df, label=star_key, max_planets=2)
         _RUNTIME_STAR_CACHE[star_key] = res
-        return JSONResponse(_enrich_star_response(star_key, res, blind_map[star_key]))
+        enriched = _enrich_star_response(star_key, res, blind_map[star_key])
+        _ENRICHED_STAR_CACHE[star_key] = enriched
+        return JSONResponse(enriched)
 
     val_pq = CACHE_DIR / "validation" / f"{star_key}.parquet"
     if val_pq.exists():
@@ -426,7 +445,9 @@ def api_rerun_star(star_key: str) -> JSONResponse:
         df = load_parquet(star_key)
         res = _run_pipeline_df(df, label=star_key, max_planets=3)
     _RUNTIME_STAR_CACHE[star_key] = res
-    return JSONResponse(_enrich_star_response(star_key, res, None))
+    enriched = _enrich_star_response(star_key, res, None)
+    _ENRICHED_STAR_CACHE[star_key] = enriched
+    return JSONResponse(enriched)
 
 
 @app.post("/api/upload")
@@ -559,6 +580,8 @@ def api_news() -> dict[str, Any]:
                 "summary": "KYBER isolates the 0.8375-day signal (1.45 R⊕, Teq ≈ 1961 K) while preserving 96%+ of transit depth during biweight detrending.",
                 "metric": "100/100 · PLANET CANDIDATE",
                 "accent": "#10b981",
+                "image": "/assets/news/kepler-10b.jpg",
+                "image_credit": "NASA / Ames / Dana Berry",
                 "gradient": "radial-gradient(circle at 72% 32%, rgba(251,146,60,0.45), rgba(16,185,129,0.14) 52%, rgba(10,14,22,0.92))",
             },
             {
@@ -569,6 +592,8 @@ def api_news() -> dict[str, Any]:
                 "summary": "After masking dominant dips, iterative BLS→TLS search locks onto Kepler-90d (2.57 R⊕) cleanly with all 5 physics gates passing.",
                 "metric": "3 SIGNALS · MULTI-PLANET",
                 "accent": "#38bdf8",
+                "image": "/assets/news/kepler-90.jpg",
+                "image_credit": "NASA / Ames / JPL-Caltech",
                 "gradient": "radial-gradient(circle at 68% 36%, rgba(56,189,248,0.42), rgba(99,102,241,0.18) 54%, rgba(10,14,22,0.92))",
             },
             {
@@ -579,6 +604,8 @@ def api_news() -> dict[str, Any]:
                 "summary": "Using real ExoFOP-TESS stellar parameters (0.42 R☉, 3482 K), KYBER recovers the 16.05-day Neptune-class transit cleanly.",
                 "metric": "TESS · 2.13 R⊕ · 327 K",
                 "accent": "#818cf8",
+                "image": "/assets/news/toi-700.jpg",
+                "image_credit": "NASA / Goddard / JPL-Caltech",
                 "gradient": "radial-gradient(circle at 70% 35%, rgba(248,113,113,0.40), rgba(56,189,248,0.16) 54%, rgba(10,14,22,0.92))",
             },
             {
@@ -589,6 +616,8 @@ def api_news() -> dict[str, Any]:
                 "summary": "A 76,738 ppm eclipsing binary mimics a deep transit—until KYBER's Phase 0.5 secondary eclipse detector raises a HARD flag.",
                 "metric": "0/100 · LIKELY FALSE POSITIVE",
                 "accent": "#ef4444",
+                "image": "/assets/news/eb-impostor.jpg",
+                "image_credit": "NASA / JPL-Caltech / T. Pyle",
                 "gradient": "radial-gradient(circle at 70% 34%, rgba(239,68,68,0.42), rgba(245,158,11,0.15) 54%, rgba(10,14,22,0.92))",
             },
         ]

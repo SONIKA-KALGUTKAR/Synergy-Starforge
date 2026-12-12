@@ -27,24 +27,44 @@
   const PLOTLY_CFG = { responsive: true, displaylogo: false };
 
   // ==================== NAVIGATION & STAR LOADING ====================
-  function switchView(viewName) {
+  let plotlyLoadPromise = null;
+  function ensurePlotly() {
+    if (window.Plotly) return Promise.resolve();
+    if (plotlyLoadPromise) return plotlyLoadPromise;
+    plotlyLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "/vendor/plotly.min.js";
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Failed to load plotly.min.js"));
+      document.head.appendChild(s);
+    });
+    return plotlyLoadPromise;
+  }
+
+  async function switchView(viewName) {
     APP.view = viewName;
     document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
     document.getElementById(`view-${viewName}`).classList.add("active");
     document.querySelectorAll(".top-navbar .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
     if (viewName === "analysis") {
+      await ensurePlotly();
       if (APP.subView === "workbench") renderWorkbench();
       if (APP.subView === "triage") ensureTriageLoaded();
       if (APP.subView === "proof") ensureBenchmarksLoaded();
     }
+    if (viewName === "anatomy" && window._markAnatAllDirty) {
+      window._markAnatAllDirty();
+    }
     if (viewName === "desktop") onDesktopResize();
   }
 
-  function switchSubView(subName) {
+  async function switchSubView(subName) {
     APP.subView = subName;
     document.querySelectorAll("#analysis-subnav .nav-pill").forEach(b => b.classList.toggle("active", b.dataset.sub === subName));
     document.querySelectorAll(".sub-pane").forEach(p => p.classList.remove("active"));
     document.getElementById(`pane-${subName}`).classList.add("active");
+    await ensurePlotly();
     if (subName === "workbench") renderWorkbench();
     if (subName === "triage") ensureTriageLoaded();
     if (subName === "proof") ensureBenchmarksLoaded();
@@ -107,17 +127,48 @@
     return new THREE.CanvasTexture(c);
   }
 
-  function makeEarthTexture() {
-    const c = document.createElement("canvas"); c.width = 256; c.height = 128;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#1d4ed8"; ctx.fillRect(0, 0, 256, 128);
-    let s = 424242;
-    const rand = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    for (let i = 0; i < 42; i++) {
-      ctx.fillStyle = rand() > 0.35 ? "#15803d" : "#ca8a04";
-      ctx.beginPath(); ctx.ellipse(rand() * 256, 18 + rand() * 92, 8 + rand() * 18, 5 + rand() * 12, rand() * 3, 0, Math.PI * 2); ctx.fill();
+  const TEX_LOADER = new THREE.TextureLoader();
+  const PLANET_TEX_CACHE = {};
+
+  function loadRealTexture(filename) {
+    if (PLANET_TEX_CACHE[filename]) return PLANET_TEX_CACHE[filename];
+    const tex = TEX_LOADER.load(`/assets/planets/${filename}`);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 4;
+    PLANET_TEX_CACHE[filename] = tex;
+    return tex;
+  }
+
+  function getPlanetTextureForBody(planet, idx) {
+    const bodyType = (planet && planet.body_type) || "terrestrial";
+    const phys = (planet && planet.physical) || {};
+    const teq = Number(phys.teq_k || 0);
+    const hz = String(phys.hz_status || "");
+    if (bodyType === "eb_star") {
+      return makePlanetTexture("eb_star", idx);
     }
-    return new THREE.CanvasTexture(c);
+    if (bodyType === "gas_giant") {
+      const pool = teq > 900 ? ["jupiter.jpg", "venus.jpg", "saturn.jpg"] : ["jupiter.jpg", "saturn.jpg"];
+      return loadRealTexture(pool[idx % pool.length]);
+    }
+    if (bodyType === "sub_neptune") {
+      const pool = ["neptune.jpg", "uranus.jpg"];
+      return loadRealTexture(pool[idx % pool.length]);
+    }
+    if (hz === "Inside Conservative HZ" || (teq >= 200 && teq <= 345)) {
+      return loadRealTexture("earth.jpg");
+    }
+    if (teq > 900) {
+      const pool = ["venus.jpg", "mars.jpg", "mercury.jpg"];
+      return loadRealTexture(pool[idx % pool.length]);
+    }
+    const rockyPool = ["mars.jpg", "mercury.jpg", "moon.jpg"];
+    return loadRealTexture(rockyPool[idx % rockyPool.length]);
+  }
+
+  function makeEarthTexture() {
+    return loadRealTexture("earth.jpg");
   }
 
   function makePlanetTexture(bodyType, seedIdx) {
@@ -161,8 +212,15 @@
 
     D3D.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     D3D.renderer.setSize(w, h);
-    D3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    D3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     container.appendChild(D3D.renderer.domElement);
+    D3D.heroInView = true;
+    const heroStageEl = document.getElementById("hero-stage");
+    if (heroStageEl && "IntersectionObserver" in window) {
+      new IntersectionObserver(entries => {
+        D3D.heroInView = entries[0]?.isIntersecting !== false;
+      }, { threshold: 0.05 }).observe(heroStageEl);
+    }
 
     D3D.controls = new THREE.OrbitControls(D3D.camera, D3D.renderer.domElement);
     D3D.controls.target.copy(D3D.HERO_LOOK_AT);
@@ -217,7 +275,7 @@
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       return new THREE.Points(g, new THREE.PointsMaterial({ size: 1.25, color: 0xe2e8f0, transparent: true, opacity: 0.85 }));
     };
-    D3D.starfieldHi = buildStars(2400); D3D.starfieldLo = buildStars(500); D3D.starfieldLo.visible = false;
+    D3D.starfieldHi = buildStars(1400); D3D.starfieldLo = buildStars(400); D3D.starfieldLo.visible = false;
     D3D.scene.add(D3D.starfieldHi); D3D.scene.add(D3D.starfieldLo);
 
     D3D.orbitGroup = new THREE.Group(); D3D.scene.add(D3D.orbitGroup);
@@ -229,53 +287,59 @@
 
     const heroTex = makeEarthTexture();
     const heroPlanetMat = new THREE.MeshStandardMaterial({
-      map: heroTex, roughness: 0.62, metalness: 0.08, emissive: new THREE.Color(0x06101d), emissiveIntensity: 0.45,
+      map: heroTex, roughness: 0.56, metalness: 0.08, emissive: new THREE.Color(0x06101c), emissiveIntensity: 0.42,
     });
-    D3D.heroPlanetMesh = new THREE.Mesh(new THREE.SphereGeometry(5.6, 64, 48), heroPlanetMat);
-    D3D.heroPlanetMesh.position.set(4.8, 0.7, 1.8);
+    D3D.heroPlanetMesh = new THREE.Mesh(new THREE.SphereGeometry(6.1, 48, 36), heroPlanetMat);
+    D3D.heroPlanetMesh.position.set(3.9, 0.35, 1.2);
     D3D.heroGroup.add(D3D.heroPlanetMesh);
 
     // Atmospheric Fresnel Crescent Rim Glow
     const atmosMat = new THREE.ShaderMaterial({
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide,
-      uniforms: { uGlowColor: { value: new THREE.Color(0xdbeafe) } },
+      uniforms: { uGlowColor: { value: new THREE.Color(0xe0f2fe) } },
       vertexShader: `varying vec3 vNormal; varying vec3 vView; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vView=-mv.xyz; vNormal=normalize(normalMatrix*normal); gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `uniform vec3 uGlowColor; varying vec3 vNormal; varying vec3 vView; void main(){ float f=pow(0.72-dot(normalize(vNormal),normalize(vView)),3.2); gl_FragColor=vec4(uGlowColor, clamp(f,0.0,0.85)); }`
+      fragmentShader: `uniform vec3 uGlowColor; varying vec3 vNormal; varying vec3 vView; void main(){ float f=pow(0.75-dot(normalize(vNormal),normalize(vView)),3.0); gl_FragColor=vec4(uGlowColor, clamp(f,0.0,0.95)); }`
     });
-    const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(6.05, 48, 36), atmosMat);
+    const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(6.62, 48, 36), atmosMat);
     atmosMesh.position.copy(D3D.heroPlanetMesh.position);
     D3D.heroGroup.add(atmosMesh);
 
-    // Sweeping Diagonal Orbit Ring + Foreground Moon + Companion
+    // Sweeping Diagonal Orbit Ring + Foreground Moon + Ringed Background Planet
     const ringPts = [];
     for (let i = 0; i <= 160; i++) {
       const a = (i / 160) * Math.PI * 2;
-      ringPts.push(new THREE.Vector3(8.8 * Math.cos(a), 0, 8.8 * Math.sin(a)));
+      ringPts.push(new THREE.Vector3(9.4 * Math.cos(a), 0, 9.4 * Math.sin(a)));
     }
     const heroRing = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(ringPts),
-      new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.34 })
+      new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.38 })
     );
     heroRing.position.copy(D3D.heroPlanetMesh.position);
     heroRing.rotation.set(0.55, 0.25, -0.45);
     D3D.heroGroup.add(heroRing);
 
     const fgMoon = new THREE.Mesh(
-      new THREE.SphereGeometry(1.15, 32, 24),
-      new THREE.MeshStandardMaterial({ map: makePlanetTexture("terrestrial", 3), roughness: 0.72 })
+      new THREE.SphereGeometry(1.25, 32, 24),
+      new THREE.MeshStandardMaterial({ map: loadRealTexture("moon.jpg"), roughness: 0.78 })
     );
-    fgMoon.position.set(2.8, -3.7, 7.6);
+    fgMoon.position.set(2.3, -3.5, 7.6);
     D3D.heroGroup.add(fgMoon);
 
     const bgMoon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.65, 24, 18),
-      new THREE.MeshStandardMaterial({ map: makePlanetTexture("terrestrial", 5), roughness: 0.75 })
+      new THREE.SphereGeometry(0.72, 24, 18),
+      new THREE.MeshStandardMaterial({ map: loadRealTexture("saturn.jpg"), roughness: 0.72 })
     );
-    bgMoon.position.set(-1.6, 3.6, 4.0);
+    bgMoon.position.set(-2.2, 2.3, -2.0);
+    const bgMoonRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.05, 1.48, 40),
+      new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide, transparent: true, opacity: 0.38 })
+    );
+    bgMoonRing.rotation.set(1.2, 0.3, -0.35);
+    bgMoon.add(bgMoonRing);
     D3D.heroGroup.add(bgMoon);
 
-    const heroBackLight = new THREE.PointLight(0xfffbeb, 6.0, 80, 0.6);
-    heroBackLight.position.set(-1.5, 5.2, -5.5);
+    const heroBackLight = new THREE.PointLight(0xfffbeb, 8.8, 95, 0.5);
+    heroBackLight.position.set(-2.5, 5.2, -5.5);
     D3D.heroGroup.add(heroBackLight);
     D3D.heroShowcase = true;
 
@@ -360,8 +424,8 @@
       );
       D3D.orbitGroup.add(orbitLine);
 
-      const tex = makePlanetTexture(p.body_type || "terrestrial", idx);
-      const mat = p.is_eb_companion ? new THREE.MeshBasicMaterial({ map: tex, color: 0xffb36b }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.12 });
+      const tex = getPlanetTextureForBody(p, idx);
+      const mat = p.is_eb_companion ? new THREE.MeshBasicMaterial({ map: tex, color: 0xffb36b }) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.58, metalness: 0.08 });
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1.0, 32, 24), mat);
       mesh.scale.setScalar(D3D.state.trueScale ? p.vis_radius_true : p.vis_radius_exag);
       mesh.userData = { kind: "planet", planetIdx: idx };
@@ -398,7 +462,7 @@
     setHeroShowcaseMode(true);
     if (D3D.heroPlanetMesh && PLANETS.length > 0) {
       const p0 = PLANETS[0];
-      D3D.heroPlanetMesh.material.map = p0.body_type === "terrestrial" ? makeEarthTexture() : makePlanetTexture(p0.body_type, 0);
+      D3D.heroPlanetMesh.material.map = getPlanetTextureForBody(p0, 0);
       D3D.heroPlanetMesh.material.needsUpdate = true;
     }
     startFlyTo(D3D.HERO_CAM_POS, D3D.HERO_LOOK_AT, false);
@@ -492,6 +556,15 @@
       document.getElementById("card2-period-tag").textContent = `P ${Number(p.period_days).toFixed(2)} D`;
       document.getElementById("card2-name").textContent = p.name;
       document.getElementById("card2-class").textContent = `${phys.size_class || ""} · ${phys.rp_rearth ?? "—"} R⊕`;
+      const card2Img = document.getElementById("card2-bg-img");
+      if (card2Img) {
+        const sk = String(APP.starKey || "");
+        if (sk === "TOI-700") card2Img.src = "/assets/news/toi-700.jpg";
+        else if (sk === "Kepler-90") card2Img.src = "/assets/news/kepler-90.jpg";
+        else if (sk.startsWith("EB-Impostor") || p.is_eb_companion) card2Img.src = "/assets/news/eb-impostor.jpg";
+        else if (p.body_type === "sub_neptune") card2Img.src = "/assets/news/toi-700.jpg";
+        else card2Img.src = "/assets/news/kepler-10b.jpg";
+      }
       document.getElementById("tl-sde").textContent = `SDE ${Number(p.sde).toFixed(1)}`;
       document.getElementById("tl-gates").textContent = flaggedN > 0 ? `5 Physics Gates · ${flaggedN} FLAGGED` : "5 Physics Gates · 5/5 PASS";
       document.getElementById("tl-gate-dot").className = "tl-node" + (flaggedN > 0 ? " warn" : "");
@@ -620,7 +693,7 @@
   function animateDesktop(now) {
     requestAnimationFrame(animateDesktop);
     const dt = Math.min((now - lastD3DTs) / 1000, 0.08); lastD3DTs = now;
-    if (APP.view !== "desktop" || !D3D.renderer) return;
+    if (APP.view !== "desktop" || document.hidden || !D3D.heroInView || !D3D.renderer) return;
 
     if (D3D.state.playing) D3D.state.simDays += dt * D3D.state.speedDaysPerSec;
     if (D3D.state.tourActive && !D3D.state.tourPaused) {
@@ -639,6 +712,7 @@
       const rOrb = Number(p.scene_orbit_radius || 6);
       const yB = Number(p.impact_parameter || 0) * 2.6 * 0.85 * Math.cos(ang);
       ent.mesh.position.set(rOrb * Math.sin(ang), yB, rOrb * Math.cos(ang));
+      ent.mesh.rotation.y += dt * 0.22;
       if (ent.ebHalo) ent.ebHalo.lookAt(D3D.camera.position);
     });
 
@@ -700,14 +774,24 @@
     const cv = document.getElementById("radar-canvas"); if (!cv) return;
     const ctx = cv.getContext("2d"), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, maxR = Math.min(cx, cy) - 5;
     ctx.clearRect(0, 0, W, H);
-    for (let r = 1; r <= 3; r++) { ctx.strokeStyle = "rgba(255,255,255,0.13)"; ctx.beginPath(); ctx.arc(cx, cy, (maxR * r) / 3, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.fillStyle = "#fff1c7"; ctx.beginPath(); ctx.arc(cx, cy, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy); ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR); ctx.stroke();
+    for (let r = 1; r <= 3; r++) { ctx.strokeStyle = "rgba(203,213,225,0.18)"; ctx.beginPath(); ctx.arc(cx, cy, (maxR * r) / 3, 0, Math.PI * 2); ctx.stroke(); }
+    const sg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 9);
+    sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.5, "rgba(209,250,229,0.55)"); sg.addColorStop(1, "rgba(16,185,129,0)");
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
     const maxS = D3D.planetEntries.reduce((m, e) => Math.max(m, Number(e.data.scene_orbit_radius || 10)), 10);
     D3D.planetEntries.forEach((e, i) => {
-      const rr = Math.max(8, (Number(e.data.scene_orbit_radius || 6) / maxS) * maxR);
+      const rr = Math.max(9, (Number(e.data.scene_orbit_radius || 6) / maxS) * maxR);
       const ang = (((D3D.state.simDays / Math.max(Number(e.data.period_days || 1), 1e-4)) % 1 + 1) % 1) * Math.PI * 2;
-      ctx.fillStyle = e.data.color_hex || "#38bdf8";
-      ctx.beginPath(); ctx.arc(cx + rr * Math.sin(ang), cy + rr * Math.cos(ang), i === D3D.state.focusedIdx ? 3.5 : 2.3, 0, Math.PI * 2); ctx.fill();
+      const px = cx + rr * Math.sin(ang), py = cy + rr * Math.cos(ang);
+      const col = e.data.color_hex || "#6ee7b7";
+      if (i === D3D.state.focusedIdx) {
+        ctx.fillStyle = "rgba(110, 231, 183, 0.25)";
+        ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(px, py, i === D3D.state.focusedIdx ? 3.4 : 2.3, 0, Math.PI * 2); ctx.fill();
     });
   }
 
@@ -739,6 +823,7 @@
     grid.innerHTML = (data.items || []).map(item => `
       <div class="glass-panel news-card" style="background:${item.gradient};">
         <div>
+          ${item.image ? `<div class="news-media"><img src="${item.image}" alt="${item.title}" loading="lazy" /><span class="news-credit">${item.image_credit || "NASA / JPL"}</span></div>` : ""}
           <div class="news-tag">${item.tag}</div>
           <div class="news-title">${item.title}</div>
           <div class="news-desc">${item.summary}</div>
@@ -754,17 +839,23 @@
     });
   }
 
-  // ==================== ANATOMY 5-CHAPTER SIMULATOR ====================
+  // ==================== ANATOMY 7-CHAPTER ASTROPHYSICS SIMULATOR ====================
   const ANAT = {
-    ch1: { playing: true, phase: 0.0, rp: 0.12, b: 0.15, ld: true },
-    ch2: { mode: "kyber", wobble: 1.0, noise: 60, sweep: 0 },
-    ch3: { truePeriod: 4.85, trialPeriod: 4.85 },
-    ch4: { mode: "planet", t: 0 },
-    ch5: { mode: "planet", pulse: 0 },
+    ch1: { playing: true, phase: 0.0, rp: 0.12, b: 0.15, ars: 11.0, ld: true },
+    ch2: { u1: 0.42, u2: 0.24, b: 0.15, band: "kepler" },
+    ch3: { mode: "fixed", fwhm: 2.0, rap: 3.0, sky: 25, jitterT: 0 },
+    ch4: { mode: "clouds", ncomp: 4, drift: 1.0, seed: 101 },
+    ch5: { sw: 600, sr: 320, seed: 202 },
+    ch6: { mode: "clean", seed: 303, t: 0 },
+    ch7: { mode: "exact", dpSec: 0.0, ttvMin: 0.0 },
+  };
+  const ANAT_DIRTY = { ch1: true, ch2: true, ch3: true, ch4: true, ch5: true, ch6: true, ch7: true };
+  const ANAT_VIS = { ch1: true, ch6: true };
+  window._markAnatAllDirty = () => {
+    Object.keys(ANAT_DIRTY).forEach(k => { ANAT_DIRTY[k] = true; });
   };
 
   function setupAnatomy() {
-    // Scrollspy
     const railSteps = document.querySelectorAll("#anatomy-rail .rail-step");
     railSteps.forEach(st => st.addEventListener("click", () => {
       document.getElementById(st.dataset.target).scrollIntoView({ behavior: "smooth", block: "start" });
@@ -775,114 +866,229 @@
           railSteps.forEach(s => s.classList.toggle("active", s.dataset.target === ent.target.id));
         }
       });
-    }, { threshold: 0.45 });
-    ["ch1", "ch2", "ch3", "ch4", "ch5"].forEach(id => obs.observe(document.getElementById(id)));
+    }, { threshold: 0.35 });
+    const visObs = new IntersectionObserver((entries) => {
+      entries.forEach(ent => {
+        if (ent.target.id in ANAT_VIS) {
+          ANAT_VIS[ent.target.id] = ent.isIntersecting;
+          if (ent.isIntersecting) ANAT_DIRTY[ent.target.id] = true;
+        }
+      });
+    }, { threshold: 0.01 });
+    ["ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "ch8"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        obs.observe(el);
+        if (id in ANAT_VIS) visObs.observe(el);
+      }
+    });
 
-    // Ch1 controls
+    // Ch1: Transit Geometry
+    const syncCh1Inputs = () => {
+      document.getElementById("ch1-rp").value = Math.round(ANAT.ch1.rp * 100);
+      document.getElementById("ch1-rp-val").textContent = ANAT.ch1.rp.toFixed(2);
+      document.getElementById("ch1-b").value = Math.round(ANAT.ch1.b * 100);
+      document.getElementById("ch1-b-val").textContent = ANAT.ch1.b.toFixed(2);
+      document.getElementById("ch1-ars").value = Math.round(ANAT.ch1.ars * 10);
+      document.getElementById("ch1-ars-val").textContent = ANAT.ch1.ars.toFixed(1);
+    };
     document.getElementById("ch1-play").addEventListener("click", e => {
       ANAT.ch1.playing = !ANAT.ch1.playing;
       e.target.textContent = ANAT.ch1.playing ? "⏸ Pause" : "▶ Play";
+      ANAT_DIRTY.ch1 = true;
     });
-    document.querySelectorAll("[data-ch1-size]").forEach(b => b.addEventListener("click", () => {
-      ANAT.ch1.rp = Number(b.dataset.ch1Size);
-      document.getElementById("ch1-rp").value = Math.round(ANAT.ch1.rp * 100);
-      document.getElementById("ch1-rp-val").textContent = ANAT.ch1.rp.toFixed(2);
+    document.querySelectorAll("[data-ch1-preset]").forEach(b => b.addEventListener("click", () => {
+      const p = b.dataset.ch1Preset;
+      if (p === "central") { ANAT.ch1.rp = 0.10; ANAT.ch1.b = 0.0; ANAT.ch1.ars = 11.0; }
+      else if (p === "jupiter") { ANAT.ch1.rp = 0.14; ANAT.ch1.b = 0.25; ANAT.ch1.ars = 8.5; }
+      else if (p === "grazing") { ANAT.ch1.rp = 0.16; ANAT.ch1.b = 0.94; ANAT.ch1.ars = 10.0; }
+      else if (p === "degen") { ANAT.ch1.rp = 0.14; ANAT.ch1.b = 0.78; ANAT.ch1.ars = 6.2; }
+      syncCh1Inputs();
+      ANAT_DIRTY.ch1 = true;
     }));
     document.getElementById("ch1-pos").addEventListener("input", e => {
       ANAT.ch1.playing = false; document.getElementById("ch1-play").textContent = "▶ Play";
       ANAT.ch1.phase = Number(e.target.value) / 1000;
       document.getElementById("ch1-pos-val").textContent = ANAT.ch1.phase.toFixed(2);
+      ANAT_DIRTY.ch1 = true;
     });
-    document.getElementById("ch1-rp").addEventListener("input", e => {
-      ANAT.ch1.rp = Number(e.target.value) / 100;
-      document.getElementById("ch1-rp-val").textContent = ANAT.ch1.rp.toFixed(2);
-    });
-    document.getElementById("ch1-b").addEventListener("input", e => {
-      ANAT.ch1.b = Number(e.target.value) / 100;
-      document.getElementById("ch1-b-val").textContent = ANAT.ch1.b.toFixed(2);
-    });
-    document.getElementById("ch1-ld").addEventListener("change", e => { ANAT.ch1.ld = e.target.checked; });
+    document.getElementById("ch1-rp").addEventListener("input", e => { ANAT.ch1.rp = Number(e.target.value) / 100; syncCh1Inputs(); ANAT_DIRTY.ch1 = true; });
+    document.getElementById("ch1-b").addEventListener("input", e => { ANAT.ch1.b = Number(e.target.value) / 100; syncCh1Inputs(); ANAT_DIRTY.ch1 = true; });
+    document.getElementById("ch1-ars").addEventListener("input", e => { ANAT.ch1.ars = Number(e.target.value) / 10; syncCh1Inputs(); ANAT_DIRTY.ch1 = true; });
+    document.getElementById("ch1-ld").addEventListener("change", e => { ANAT.ch1.ld = e.target.checked; ANAT_DIRTY.ch1 = true; });
 
-    // Ch2 controls
-    document.querySelectorAll("[data-ch2-mode]").forEach(b => b.addEventListener("click", () => {
-      ANAT.ch2.mode = b.dataset.ch2Mode;
-      document.querySelectorAll("[data-ch2-mode]").forEach(x => x.classList.toggle("active", x === b));
+    // Ch2: Limb Darkening
+    const syncCh2 = () => {
+      document.getElementById("ch2-u1").value = Math.round(ANAT.ch2.u1 * 100);
+      document.getElementById("ch2-u1-val").textContent = ANAT.ch2.u1.toFixed(2);
+      document.getElementById("ch2-u2").value = Math.round(ANAT.ch2.u2 * 100);
+      document.getElementById("ch2-u2-val").textContent = ANAT.ch2.u2.toFixed(2);
+      document.getElementById("ch2-b").value = Math.round(ANAT.ch2.b * 100);
+      document.getElementById("ch2-b-val").textContent = ANAT.ch2.b.toFixed(2);
+      ANAT_DIRTY.ch2 = true;
+    };
+    document.querySelectorAll("[data-ch2-band]").forEach(b => b.addEventListener("click", () => {
+      const m = b.dataset.ch2Band;
+      ANAT.ch2.band = m;
+      document.querySelectorAll("[data-ch2-band]").forEach(x => x.classList.toggle("active", x === b));
+      if (m === "uniform") { ANAT.ch2.u1 = 0.0; ANAT.ch2.u2 = 0.0; }
+      else if (m === "blue") { ANAT.ch2.u1 = 0.66; ANAT.ch2.u2 = 0.14; }
+      else if (m === "kepler") { ANAT.ch2.u1 = 0.42; ANAT.ch2.u2 = 0.24; }
+      else if (m === "nir") { ANAT.ch2.u1 = 0.18; ANAT.ch2.u2 = 0.20; }
+      syncCh2();
     }));
-    document.getElementById("ch2-wobble").addEventListener("input", e => {
-      ANAT.ch2.wobble = Number(e.target.value) / 100;
-      document.getElementById("ch2-wobble-val").textContent = ANAT.ch2.wobble.toFixed(1) + "×";
-    });
-    document.getElementById("ch2-noise").addEventListener("input", e => {
-      ANAT.ch2.noise = Number(e.target.value);
-      document.getElementById("ch2-noise-val").textContent = ANAT.ch2.noise + " ppm";
-    });
+    document.getElementById("ch2-u1").addEventListener("input", e => { ANAT.ch2.u1 = Number(e.target.value) / 100; syncCh2(); });
+    document.getElementById("ch2-u2").addEventListener("input", e => { ANAT.ch2.u2 = Number(e.target.value) / 100; syncCh2(); });
+    document.getElementById("ch2-b").addEventListener("input", e => { ANAT.ch2.b = Number(e.target.value) / 100; syncCh2(); });
 
-    // Ch3 controls
-    document.getElementById("ch3-period").addEventListener("input", e => {
-      ANAT.ch3.trialPeriod = Number(e.target.value) / 100;
-      document.getElementById("ch3-per-val").textContent = ANAT.ch3.trialPeriod.toFixed(3) + " d";
+    // Ch3: Aperture & Seeing
+    const syncCh3 = () => {
+      document.getElementById("ch3-fwhm-val").textContent = ANAT.ch3.fwhm.toFixed(1) + " px";
+      document.getElementById("ch3-rap").value = Math.round(ANAT.ch3.rap * 10);
+      document.getElementById("ch3-rap-val").textContent = ANAT.ch3.rap.toFixed(1) + " px";
+      const skyTxt = ANAT.ch3.sky < 35 ? "Low (Dark)" : (ANAT.ch3.sky < 70 ? "Moderate (Twilight)" : "High (Full Moon)");
+      document.getElementById("ch3-sky-val").textContent = skyTxt;
+      ANAT_DIRTY.ch3 = true;
+    };
+    document.querySelectorAll("[data-ch3-mode]").forEach(b => b.addEventListener("click", () => {
+      ANAT.ch3.mode = b.dataset.ch3Mode;
+      document.querySelectorAll("[data-ch3-mode]").forEach(x => x.classList.toggle("active", x === b));
+      if (ANAT.ch3.mode === "adaptive") { ANAT.ch3.rap = Number((1.5 * ANAT.ch3.fwhm).toFixed(1)); }
+      syncCh3();
+    }));
+    document.getElementById("ch3-opt-btn").addEventListener("click", () => {
+      ANAT.ch3.rap = Number((1.45 * ANAT.ch3.fwhm).toFixed(1));
+      syncCh3();
     });
-    document.getElementById("ch3-snap").addEventListener("click", () => {
-      ANAT.ch3.trialPeriod = ANAT.ch3.truePeriod;
-      document.getElementById("ch3-period").value = 485;
-      document.getElementById("ch3-per-val").textContent = "4.850 d";
+    document.getElementById("ch3-fwhm").addEventListener("input", e => {
+      ANAT.ch3.fwhm = Number(e.target.value) / 10;
+      if (ANAT.ch3.mode === "adaptive") ANAT.ch3.rap = Number((1.5 * ANAT.ch3.fwhm).toFixed(1));
+      syncCh3();
     });
+    document.getElementById("ch3-rap").addEventListener("input", e => {
+      ANAT.ch3.mode = "fixed";
+      document.querySelectorAll("[data-ch3-mode]").forEach(x => x.classList.toggle("active", x.dataset.ch3Mode === "fixed"));
+      ANAT.ch3.rap = Number(e.target.value) / 10;
+      syncCh3();
+    });
+    document.getElementById("ch3-sky").addEventListener("input", e => { ANAT.ch3.sky = Number(e.target.value); syncCh3(); });
 
-    // Ch4 controls
-    const updateCh4Gates = () => {
-      const m = ANAT.ch4.mode;
+    // Ch4: Differential Photometry & Detrending
+    document.querySelectorAll("[data-ch4-mode]").forEach(b => b.addEventListener("click", () => {
+      ANAT.ch4.mode = b.dataset.ch4Mode;
+      document.querySelectorAll("[data-ch4-mode]").forEach(x => x.classList.toggle("active", x === b));
+      ANAT_DIRTY.ch4 = true;
+    }));
+    document.getElementById("ch4-ncomp").addEventListener("input", e => {
+      ANAT.ch4.ncomp = Number(e.target.value);
+      document.getElementById("ch4-ncomp-val").textContent = `${ANAT.ch4.ncomp} star${ANAT.ch4.ncomp > 1 ? "s" : ""}`;
+      ANAT_DIRTY.ch4 = true;
+    });
+    document.getElementById("ch4-drift").addEventListener("input", e => {
+      ANAT.ch4.drift = Number(e.target.value) / 100;
+      document.getElementById("ch4-drift-val").textContent = ANAT.ch4.drift.toFixed(1) + "×";
+      ANAT_DIRTY.ch4 = true;
+    });
+    document.getElementById("ch4-newnight").addEventListener("click", () => { ANAT.ch4.seed = Math.floor(Math.random() * 10000); ANAT_DIRTY.ch4 = true; });
+
+    // Ch5: White vs Red Noise
+    const syncCh5 = () => {
+      document.getElementById("ch5-sw").value = ANAT.ch5.sw;
+      document.getElementById("ch5-sw-val").textContent = ANAT.ch5.sw + " ppm";
+      document.getElementById("ch5-sr").value = ANAT.ch5.sr;
+      document.getElementById("ch5-sr-val").textContent = ANAT.ch5.sr + " ppm";
+      ANAT_DIRTY.ch5 = true;
+    };
+    document.querySelectorAll("[data-ch5-preset]").forEach(b => b.addEventListener("click", () => {
+      const m = b.dataset.ch5Preset;
+      document.querySelectorAll("[data-ch5-preset]").forEach(x => x.classList.toggle("active", x === b));
+      if (m === "space") { ANAT.ch5.sw = 180; ANAT.ch5.sr = 25; }
+      else if (m === "ground") { ANAT.ch5.sw = 600; ANAT.ch5.sr = 320; }
+      else { ANAT.ch5.sw = 750; ANAT.ch5.sr = 920; }
+      syncCh5();
+    }));
+    document.getElementById("ch5-sw").addEventListener("input", e => { ANAT.ch5.sw = Number(e.target.value); syncCh5(); });
+    document.getElementById("ch5-sr").addEventListener("input", e => { ANAT.ch5.sr = Number(e.target.value); syncCh5(); });
+    document.getElementById("ch5-reseed").addEventListener("click", () => { ANAT.ch5.seed = Math.floor(Math.random() * 10000); ANAT_DIRTY.ch5 = true; });
+
+    // Ch6: MCMC & Vetting Gates + SHAP
+    const updateCh6Panels = () => {
+      const m = ANAT.ch6.mode;
       const g = [
         { lbl: "[HARD] Odd/Even", cls: m === "oddeven" ? "hard" : "" },
         { lbl: "[HARD] Secondary Eclipse", cls: m === "secondary" ? "hard" : "" },
         { lbl: "[HARD] Duration", cls: "" },
-        { lbl: "[SOFT] V-Shape", cls: m === "vshape" ? "soft" : "" },
+        { lbl: "[SOFT] V-Shape", cls: m === "secondary" ? "soft" : "" },
         { lbl: "[SOFT] Alias", cls: "" },
       ];
-      document.getElementById("ch4-gates").innerHTML = g.map(x => `<span class="gate-chip ${x.cls}">${x.lbl}</span>`).join("");
-      const vtxt = m === "planet" ? "Verdict: PLANET CANDIDATE (All 5 physics gates passed)"
-        : (m === "vshape" ? "Verdict: NEEDS REVIEW (Grazing V-shape detected)"
-        : "Verdict: LIKELY FALSE POSITIVE (Hard astrophysical impostor flag)");
-      document.getElementById("ch4-verdict-box").innerHTML = `<strong>${vtxt}</strong>`;
-    };
-    document.querySelectorAll("[data-ch4-mode]").forEach(b => b.addEventListener("click", () => {
-      ANAT.ch4.mode = b.dataset.ch4Mode;
-      document.querySelectorAll("[data-ch4-mode]").forEach(x => x.classList.toggle("active", x === b));
-      updateCh4Gates();
-    }));
-    updateCh4Gates();
-
-    // Ch5 controls
-    const updateCh5Shap = () => {
-      const isP = ANAT.ch5.mode === "planet";
-      const rows = isP
-        ? [["cnn_prob", "+1.84", 92, "#10b981"], ["flat_bottom", "+1.12", 62, "#10b981"], ["secondary_sigma", "+0.68", 40, "#10b981"], ["odd_even_sigma", "+0.54", 32, "#10b981"]]
-        : [["secondary_sigma", "-2.40", 96, "#ef4444"], ["cnn_prob", "-1.62", 72, "#ef4444"], ["flat_bottom", "-0.94", 46, "#f59e0b"], ["odd_even_sigma", "-0.45", 24, "#ef4444"]];
-      document.getElementById("ch5-shap-bars").innerHTML = rows.map(([k, v, w, col]) => `
-        <div style="font-size:11.5px;display:flex;align-items:center;gap:8px;">
-          <span style="width:120px;font-family:var(--font-mono);color:#cbd5e1;">${k}</span>
-          <div style="flex:1;height:8px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+      document.getElementById("ch6-gates").innerHTML = g.map(x => `<span class="gate-chip ${x.cls}">${x.lbl}</span>`).join("");
+      const isPlanet = m === "clean" || m === "gap";
+      const rows = isPlanet
+        ? [["cnn_prob", m === "clean" ? "+1.84" : "+1.18", m === "clean" ? 92 : 66, "#10b981"], ["flat_bottom", "+1.12", 62, "#10b981"], ["secondary_sigma", "+0.68", 40, "#10b981"], ["odd_even_sigma", "+0.54", 32, "#10b981"]]
+        : [["secondary_sigma", m === "secondary" ? "-2.40" : "+0.18", m === "secondary" ? 96 : 16, m === "secondary" ? "#ef4444" : "#10b981"],
+           ["odd_even_sigma", m === "oddeven" ? "-2.25" : "+0.20", m === "oddeven" ? 92 : 14, m === "oddeven" ? "#ef4444" : "#10b981"],
+           ["cnn_prob", "-1.62", 72, "#ef4444"], ["flat_bottom", "-0.94", 46, "#f59e0b"]];
+      document.getElementById("ch6-shap-bars").innerHTML = rows.map(([k, v, w, col]) => `
+        <div style="font-size:11px;display:flex;align-items:center;gap:8px;">
+          <span style="width:118px;font-family:var(--font-mono);color:#cbd5e1;">${k}</span>
+          <div style="flex:1;height:7px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
             <div style="width:${w}%;height:100%;background:${col};"></div>
           </div>
-          <span style="width:48px;text-align:right;font-family:var(--font-mono);color:${col};">${v}</span>
+          <span style="width:46px;text-align:right;font-family:var(--font-mono);color:${col};">${v}</span>
         </div>
       `).join("");
+      const readout = m === "clean" ? "σ(T₀) = ±0.42 min · 5/5 GATES PASS"
+        : (m === "gap" ? "σ(T₀) = ±2.18 min (Egress Gap!) · 5/5 PASS"
+        : (m === "secondary" ? "FALSE POSITIVE · Phase 0.5 Eclipse (42σ)" : "FALSE POSITIVE · Odd/Even Mismatch (11σ)"));
+      const rEl = document.getElementById("ch6-status-readout");
+      rEl.textContent = readout;
+      rEl.style.color = m === "clean" ? "#10b981" : (m === "gap" ? "#f59e0b" : "#ef4444");
     };
-    document.querySelectorAll("[data-ch5-mode]").forEach(b => b.addEventListener("click", () => {
-      ANAT.ch5.mode = b.dataset.ch5Mode;
-      document.querySelectorAll("[data-ch5-mode]").forEach(x => x.classList.toggle("active", x === b));
-      updateCh5Shap();
+    document.querySelectorAll("[data-ch6-mode]").forEach(b => b.addEventListener("click", () => {
+      ANAT.ch6.mode = b.dataset.ch6Mode;
+      document.querySelectorAll("[data-ch6-mode]").forEach(x => x.classList.toggle("active", x === b));
+      updateCh6Panels();
+      ANAT_DIRTY.ch6 = true;
     }));
-    updateCh5Shap();
+    document.getElementById("ch6-rerun").addEventListener("click", () => { ANAT.ch6.seed = Math.floor(Math.random() * 10000); ANAT_DIRTY.ch6 = true; });
+    updateCh6Panels();
+
+    // Ch7: O - C & TTVs
+    const syncCh7 = () => {
+      document.getElementById("ch7-dp").value = Math.round(ANAT.ch7.dpSec);
+      document.getElementById("ch7-dp-val").textContent = ANAT.ch7.dpSec.toFixed(1) + " s";
+      document.getElementById("ch7-ttv").value = Math.round(ANAT.ch7.ttvMin);
+      document.getElementById("ch7-ttv-val").textContent = ANAT.ch7.ttvMin.toFixed(1) + " min";
+      ANAT_DIRTY.ch7 = true;
+    };
+    document.querySelectorAll("[data-ch7-mode]").forEach(b => b.addEventListener("click", () => {
+      const m = b.dataset.ch7Mode;
+      ANAT.ch7.mode = m;
+      document.querySelectorAll("[data-ch7-mode]").forEach(x => x.classList.toggle("active", x === b));
+      if (m === "exact") { ANAT.ch7.dpSec = 0; ANAT.ch7.ttvMin = 0; }
+      else if (m === "slope") { ANAT.ch7.dpSec = 9; ANAT.ch7.ttvMin = 0; }
+      else { ANAT.ch7.dpSec = 0; ANAT.ch7.ttvMin = 12; }
+      syncCh7();
+    }));
+    document.getElementById("ch7-dp").addEventListener("input", e => { ANAT.ch7.dpSec = Number(e.target.value); syncCh7(); });
+    document.getElementById("ch7-ttv").addEventListener("input", e => { ANAT.ch7.ttvMin = Number(e.target.value); syncCh7(); });
 
     // Direct Bridge Buttons -> Analysis Workspace
     document.getElementById("bridge-ch1").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-10"));
-    document.getElementById("bridge-ch2").addEventListener("click", () => jumpToAnalysis("workbench"));
-    document.getElementById("bridge-ch3").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-90"));
-    document.getElementById("bridge-ch4").addEventListener("click", () => jumpToAnalysis("workbench", "EB-Impostor-1"));
+    document.getElementById("bridge-ch2").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-10"));
+    document.getElementById("bridge-ch4").addEventListener("click", () => jumpToAnalysis("workbench"));
+    document.getElementById("bridge-ch5").addEventListener("click", () => jumpToAnalysis("workbench", "EB-Impostor-1"));
+    document.getElementById("bridge-ch6").addEventListener("click", () => jumpToAnalysis("workbench", "EB-Impostor-1"));
+    document.getElementById("bridge-ch7").addEventListener("click", () => jumpToAnalysis("workbench", "Kepler-90"));
     document.getElementById("cta-open-wb").addEventListener("click", () => jumpToAnalysis("workbench"));
     document.getElementById("cta-open-triage").addEventListener("click", () => jumpToAnalysis("triage"));
 
     requestAnimationFrame(animateAnatomy);
+  }
+
+  function seededRand(seed) {
+    let s = (seed % 2147483646) + 1;
+    return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   }
 
   function circleOverlapFrac(d, rp) {
@@ -892,142 +1098,371 @@
     return rp * rp * (x * x * (3 - 2 * x));
   }
 
-  function animateAnatomy(ts) {
+  function animateAnatomy() {
     requestAnimationFrame(animateAnatomy);
-    if (APP.view !== "anatomy") return;
+    if (document.hidden || APP.view !== "anatomy") return;
 
-    // --- CH1 ---
-    if (ANAT.ch1.playing) {
-      ANAT.ch1.phase += 0.0018;
-      if (ANAT.ch1.phase > 0.12) ANAT.ch1.phase = -0.12;
-      document.getElementById("ch1-pos").value = Math.round(ANAT.ch1.phase * 1000);
-      document.getElementById("ch1-pos-val").textContent = ANAT.ch1.phase.toFixed(2);
-    }
+    // --- CH1: TRANSIT GEOMETRY & PYTHAGOREAN CHORD ---
+    if ((ANAT.ch1.playing && ANAT_VIS.ch1) || ANAT_DIRTY.ch1) {
+      ANAT_DIRTY.ch1 = false;
+      if (ANAT.ch1.playing) {
+        ANAT.ch1.phase += 0.0016;
+        if (ANAT.ch1.phase > 0.12) ANAT.ch1.phase = -0.12;
+        document.getElementById("ch1-pos").value = Math.round(ANAT.ch1.phase * 1000);
+        document.getElementById("ch1-pos-val").textContent = ANAT.ch1.phase.toFixed(2);
+      }
     const c1 = document.getElementById("ch1-canvas"), ctx1 = c1.getContext("2d");
-    const W1 = c1.width, H1 = c1.height, sx = W1 * 0.5, sy = 88, sr = 64;
+    const W1 = c1.width, H1 = c1.height, sx = W1 * 0.5, sy = 88, sr = 62;
     ctx1.clearRect(0, 0, W1, H1);
     const sg = ctx1.createRadialGradient(sx, sy, 4, sx, sy, sr);
-    sg.addColorStop(0, "#fffbeb"); sg.addColorStop(0.65, ANAT.ch1.ld ? "#fbbf24" : "#fde68a"); sg.addColorStop(1, ANAT.ch1.ld ? "#92400e" : "#fbbf24");
+    sg.addColorStop(0, "#fffbeb");
+    sg.addColorStop(0.65, ANAT.ch1.ld ? "#fbbf24" : "#fde68a");
+    sg.addColorStop(1, ANAT.ch1.ld ? "#92400e" : "#fbbf24");
     ctx1.fillStyle = sg; ctx1.beginPath(); ctx1.arc(sx, sy, sr, 0, Math.PI * 2); ctx1.fill();
 
-    const pxNorm = ANAT.ch1.phase / 0.08, pyNorm = ANAT.ch1.b;
+    // Draw Pythagorean chord & b line
+    const pyNorm = ANAT.ch1.b;
+    const halfChord = Math.sqrt(Math.max(0, (1 + ANAT.ch1.rp) ** 2 - pyNorm * pyNorm));
+    ctx1.strokeStyle = "rgba(56,189,248,0.45)"; ctx1.setLineDash([4, 3]); ctx1.lineWidth = 1.2;
+    ctx1.beginPath(); ctx1.moveTo(sx - halfChord * sr, sy + pyNorm * sr); ctx1.lineTo(sx + halfChord * sr, sy + pyNorm * sr); ctx1.stroke();
+    ctx1.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx1.beginPath(); ctx1.moveTo(sx, sy); ctx1.lineTo(sx, sy + pyNorm * sr); ctx1.stroke();
+    ctx1.setLineDash([]);
+
+    const spanHalf = 0.08 * (11.0 / ANAT.ch1.ars);
+    const pxNorm = ANAT.ch1.phase / Math.max(spanHalf, 0.015);
     const dCenter = Math.hypot(pxNorm, pyNorm);
     const prPx = ANAT.ch1.rp * sr;
     ctx1.fillStyle = "#05070a"; ctx1.beginPath(); ctx1.arc(sx + pxNorm * sr, sy + pyNorm * sr, prPx, 0, Math.PI * 2); ctx1.fill();
+    ctx1.strokeStyle = "rgba(56,189,248,0.6)"; ctx1.lineWidth = 1.2; ctx1.stroke();
 
     const ldFactor = ANAT.ch1.ld ? (0.72 + 0.36 * Math.sqrt(Math.max(0, 1 - Math.min(1, dCenter * dCenter)))) : 1.0;
     const fluxNow = 1.0 - circleOverlapFrac(dCenter, ANAT.ch1.rp) * ldFactor;
-    document.getElementById("ch1-bright").textContent = `Star Brightness: ${(fluxNow * 100).toFixed(2)}%`;
+    document.getElementById("ch1-bright").textContent = `Flux: ${(fluxNow * 100).toFixed(2)}%`;
 
+    const P_d = 4.0;
+    const arg14 = Math.min(0.999, Math.sqrt(Math.max(0, (1 + ANAT.ch1.rp) ** 2 - pyNorm * pyNorm)) / ANAT.ch1.ars);
+    const arg23 = Math.min(0.999, Math.sqrt(Math.max(0, (1 - ANAT.ch1.rp) ** 2 - pyNorm * pyNorm)) / ANAT.ch1.ars);
+    const t14_h = (P_d / Math.PI) * Math.asin(arg14) * 24;
+    const isGrazing = pyNorm > (1 - ANAT.ch1.rp);
+    const t23_h = isGrazing ? 0 : (P_d / Math.PI) * Math.asin(arg23) * 24;
+    document.getElementById("ch1-kpi-depth").textContent = `${((ANAT.ch1.rp ** 2) * 100).toFixed(2)}%`;
+    document.getElementById("ch1-kpi-t14").textContent = `${t14_h.toFixed(2)} h`;
+    document.getElementById("ch1-kpi-t23").textContent = isGrazing ? "0.00 h" : `${t23_h.toFixed(2)} h`;
+    document.getElementById("ch1-kpi-geom").textContent = isGrazing ? "V-Shaped (Grazing)" : "U-Shaped";
+
+    const maxDrop = Math.max(0.035, ANAT.ch1.rp * ANAT.ch1.rp * 1.35);
     ctx1.strokeStyle = "#38bdf8"; ctx1.lineWidth = 2.2; ctx1.beginPath();
-    for (let i = 0; i <= 140; i++) {
-      const ph = -0.12 + (i / 140) * 0.24, dc = Math.hypot(ph / 0.08, ANAT.ch1.b);
+    for (let i = 0; i <= 160; i++) {
+      const ph = -0.12 + (i / 160) * 0.24, dc = Math.hypot(ph / Math.max(spanHalf, 0.015), pyNorm);
       const ldf = ANAT.ch1.ld ? (0.72 + 0.36 * Math.sqrt(Math.max(0, 1 - Math.min(1, dc * dc)))) : 1.0;
       const fl = 1.0 - circleOverlapFrac(dc, ANAT.ch1.rp) * ldf;
-      const gx = 36 + (i / 140) * (W1 - 72), gy = 186 + (1 - fl) * 720;
+      const gx = 36 + (i / 160) * (W1 - 72), gy = 186 + ((1 - fl) / maxDrop) * 98;
       if (i === 0) ctx1.moveTo(gx, gy); else ctx1.lineTo(gx, gy);
     }
     ctx1.stroke();
-    const curGx = 36 + ((ANAT.ch1.phase + 0.12) / 0.24) * (W1 - 72), curGy = 186 + (1 - fluxNow) * 720;
+    const curGx = 36 + ((ANAT.ch1.phase + 0.12) / 0.24) * (W1 - 72), curGy = 186 + ((1 - fluxNow) / maxDrop) * 98;
     ctx1.fillStyle = "#fff"; ctx1.beginPath(); ctx1.arc(curGx, curGy, 4.5, 0, Math.PI * 2); ctx1.fill();
+    }
 
-    // --- CH2 ---
-    ANAT.ch2.sweep = (ANAT.ch2.sweep + 0.008) % 1;
-    const c2 = document.getElementById("ch2-canvas"), ctx2 = c2.getContext("2d"), W2 = c2.width, H2 = c2.height;
+    // --- CH2: LIMB DARKENING I(mu) & FILTER COMPARISON ---
+    if (ANAT_DIRTY.ch2) {
+      ANAT_DIRTY.ch2 = false;
+      const c2 = document.getElementById("ch2-canvas"), ctx2 = c2.getContext("2d"), W2 = c2.width, H2 = c2.height;
     ctx2.clearRect(0, 0, W2, H2);
-    const m2 = ANAT.ch2.mode;
-    const preserved = m2 === "kyber" ? "184.5 ppm (98% kept)" : (m2 === "naive" ? "112.0 ppm (crushed!)" : "Buried in stellar spots");
-    document.getElementById("ch2-depth-readout").textContent = `Preserved Depth: ${preserved}`;
-    ctx2.strokeStyle = m2 === "kyber" ? "#10b981" : (m2 === "naive" ? "#f59e0b" : "#94a3b8");
-    ctx2.lineWidth = 2; ctx2.beginPath();
-    for (let i = 0; i <= 160; i++) {
-      const u = i / 160;
-      const wobble = m2 === "raw" ? Math.sin(u * 12) * 32 * ANAT.ch2.wobble : 0;
-      const scat = Math.sin(u * 91) * (ANAT.ch2.noise * 0.12);
-      const dip = Math.abs(u - 0.5) < 0.06 ? (m2 === "naive" ? 32 : 58) : 0;
-      const y = H2 * 0.45 + wobble + scat + dip;
-      if (i === 0) ctx2.moveTo(20 + u * (W2 - 40), y); else ctx2.lineTo(20 + u * (W2 - 40), y);
+    const { u1, u2, b: b2 } = ANAT.ch2, rp2 = 0.12;
+    // Left: I(mu) vs r/R*
+    const lx0 = 40, lw = 225, lyTop = 36, lh = 220;
+    ctx2.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx2.beginPath(); ctx2.moveTo(lx0, lyTop); ctx2.lineTo(lx0, lyTop + lh); ctx2.lineTo(lx0 + lw, lyTop + lh); ctx2.stroke();
+    ctx2.strokeStyle = "#fbbf24"; ctx2.lineWidth = 2.4; ctx2.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const r = i / 100;
+      const mu = Math.sqrt(Math.max(0, 1 - r * r));
+      const I = Math.max(0.05, 1 - u1 * (1 - mu) - u2 * (1 - mu) * (1 - mu));
+      const px = lx0 + r * lw, py = lyTop + lh - I * (lh - 16);
+      if (i === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
     }
     ctx2.stroke();
-    ctx2.fillStyle = "rgba(56,189,248,0.16)"; ctx2.fillRect(20 + ANAT.ch2.sweep * (W2 - 60), 16, 20, H2 - 32);
+    ctx2.fillStyle = "#94a3b8"; ctx2.font = "10.5px monospace";
+    ctx2.fillText("Disc Centre (μ=1) → Limb (μ=0)", lx0, lyTop + lh + 18);
+    ctx2.fillText("I(μ)", lx0 + 6, lyTop + 12);
 
-    // --- CH3 ---
-    const c3 = document.getElementById("ch3-canvas"), ctx3 = c3.getContext("2d"), W3 = c3.width, H3 = c3.height;
-    ctx3.clearRect(0, 0, W3, H3);
-    const pErr = Math.abs(ANAT.ch3.trialPeriod - ANAT.ch3.truePeriod);
-    const sde = 4.2 + 13.5 * Math.exp(-(pErr * pErr) / 0.008);
-    document.getElementById("ch3-sde-readout").textContent = `BLS/TLS Peak SDE: ${sde.toFixed(1)}`;
-    // Top 30d timeline
-    ctx3.strokeStyle = "rgba(148,163,184,0.4)"; ctx3.beginPath(); ctx3.moveTo(24, 52); ctx3.lineTo(W3 - 24, 52); ctx3.stroke();
-    for (let t = 2.1; t < 30; t += ANAT.ch3.truePeriod) {
-      const x = 24 + (t / 30) * (W3 - 48);
-      ctx3.strokeStyle = "#38bdf8"; ctx3.beginPath(); ctx3.moveTo(x, 52); ctx3.lineTo(x, 86); ctx3.stroke();
-    }
-    // Bottom folded dots
-    ctx3.fillStyle = sde > 12 ? "#10b981" : "#f59e0b";
-    for (let t = 2.1; t < 30; t += ANAT.ch3.truePeriod) {
-      const ph = (((t - 2.1) / ANAT.ch3.trialPeriod) % 1 + 1) % 1;
-      const phS = ph > 0.5 ? ph - 1 : ph;
-      const x = W3 * 0.5 + phS * (W3 - 80);
-      ctx3.beginPath(); ctx3.arc(x, 225, 5, 0, Math.PI * 2); ctx3.fill();
-    }
-    ctx3.fillStyle = "rgba(255,255,255,0.12)"; ctx3.fillRect(W3 - 150, 120, 120, 12);
-    ctx3.fillStyle = sde > 12 ? "#10b981" : "#38bdf8"; ctx3.fillRect(W3 - 150, 120, Math.min(120, (sde / 18) * 120), 12);
+    // Right: Uniform vs Limb-Darkened Light Curve
+    const rx0 = 305, rw = 290, ryTop = 48;
+    const muCenter = Math.sqrt(Math.max(0, 1 - b2 * b2));
+    const iNorm = 1 - u1 / 3 - u2 / 6;
+    const iAtB = Math.max(0.08, 1 - u1 * (1 - muCenter) - u2 * (1 - muCenter) * (1 - muCenter));
+    const midDepthLD = (rp2 * rp2) * (iAtB / Math.max(iNorm, 0.2));
+    document.getElementById("ch2-depth-readout").textContent =
+      `Mid-Transit Depth: ${(midDepthLD * 100).toFixed(2)}% (vs ${(rp2 * rp2 * 100).toFixed(2)}% k²)`;
 
-    // --- CH4 ---
-    ANAT.ch4.t += 0.02;
-    const c4 = document.getElementById("ch4-canvas"), ctx4 = c4.getContext("2d"), W4 = c4.width, H4 = c4.height;
-    ctx4.clearRect(0, 0, W4, H4);
-    const ox = 130, oy = H4 * 0.5, orad = 76;
-    ctx4.strokeStyle = "rgba(255,255,255,0.16)"; ctx4.beginPath(); ctx4.arc(ox, oy, orad, 0, Math.PI * 2); ctx4.stroke();
-    ctx4.fillStyle = "#fde68a"; ctx4.beginPath(); ctx4.arc(ox, oy, 22, 0, Math.PI * 2); ctx4.fill();
-    const bx = ox + orad * Math.cos(ANAT.ch4.t), by = oy + orad * Math.sin(ANAT.ch4.t);
-    ctx4.fillStyle = ANAT.ch4.mode === "secondary" ? "#fb923c" : "#38bdf8";
-    ctx4.beginPath(); ctx4.arc(bx, by, ANAT.ch4.mode === "secondary" ? 11 : 7, 0, Math.PI * 2); ctx4.fill();
-
-    ctx4.strokeStyle = ANAT.ch4.mode === "planet" ? "#10b981" : "#ef4444"; ctx4.lineWidth = 2.2; ctx4.beginPath();
+    // Dashed uniform curve
+    ctx2.strokeStyle = "rgba(255,255,255,0.35)"; ctx2.setLineDash([5, 4]); ctx2.lineWidth = 1.6; ctx2.beginPath();
     for (let i = 0; i <= 140; i++) {
-      const u = i / 140, x = 260 + u * (W4 - 285);
-      let d = 0;
-      if (Math.abs(u - 0.25) < 0.05) d = ANAT.ch4.mode === "vshape" ? 72 * (1 - Math.abs(u - 0.25) / 0.05) : 72;
-      if (Math.abs(u - 0.75) < 0.05) {
-        if (ANAT.ch4.mode === "secondary") d = 38;
-        else if (ANAT.ch4.mode === "oddeven") d = 42;
-        else if (ANAT.ch4.mode === "planet") d = 72;
-        else d = 72 * (1 - Math.abs(u - 0.75) / 0.05);
-      }
-      const y = 110 + d;
-      if (i === 0) ctx4.moveTo(x, y); else ctx4.lineTo(x, y);
+      const ph = -0.10 + (i / 140) * 0.20, dc = Math.hypot(ph / 0.06, b2);
+      const fl = 1.0 - circleOverlapFrac(dc, rp2);
+      const px = rx0 + (i / 140) * rw, py = ryTop + ((1 - fl) / 0.025) * 190;
+      if (i === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
     }
-    ctx4.stroke();
+    ctx2.stroke(); ctx2.setLineDash([]);
 
-    // --- CH5 ---
-    ANAT.ch5.pulse = (ANAT.ch5.pulse + 0.03) % (Math.PI * 2);
-    const c5 = document.getElementById("ch5-canvas"), ctx5 = c5.getContext("2d"), W5 = c5.width, H5 = c5.height;
+    // Solid limb-darkened curve
+    ctx2.strokeStyle = "#38bdf8"; ctx2.lineWidth = 2.5; ctx2.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const ph = -0.10 + (i / 140) * 0.20, dc = Math.hypot(ph / 0.06, b2);
+      const mu = Math.sqrt(Math.max(0, 1 - Math.min(1, dc * dc)));
+      const weight = Math.max(0.08, (1 - u1 * (1 - mu) - u2 * (1 - mu) * (1 - mu)) / Math.max(iNorm, 0.2));
+      const fl = 1.0 - circleOverlapFrac(dc, rp2) * weight;
+      const px = rx0 + (i / 140) * rw, py = ryTop + ((1 - fl) / 0.025) * 190;
+      if (i === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
+    }
+    ctx2.stroke();
+    ctx2.fillStyle = "#94a3b8"; ctx2.fillText("Dashed: Uniform | Cyan: Limb-Darkened", rx0, ryTop + 225);
+    }
+
+    // --- CH3: APERTURE PHOTOMETRY & SEEING ---
+    if (ANAT_DIRTY.ch3) {
+      ANAT_DIRTY.ch3 = false;
+      const c3 = document.getElementById("ch3-canvas"), ctx3 = c3.getContext("2d"), W3 = c3.width, H3 = c3.height;
+    ctx3.clearRect(0, 0, W3, H3);
+    const sigmaSee = ANAT.ch3.fwhm / 2.355;
+    const rap = ANAT.ch3.rap;
+    const eta = 1 - Math.exp(-(rap * rap) / (2 * sigmaSee * sigmaSee));
+    const skyPx = ANAT.ch3.sky * 1.4;
+    const fStar = 25000;
+    const snrForR = (r) => {
+      const e = 1 - Math.exp(-(r * r) / (2 * sigmaSee * sigmaSee));
+      return (fStar * e) / Math.sqrt(Math.max(1, fStar * e + Math.PI * r * r * skyPx));
+    };
+    const snrNow = snrForR(rap);
+    document.getElementById("ch3-snr-readout").textContent = `Enclosed η: ${(eta * 100).toFixed(1)}% · SNR: ${snrNow.toFixed(0)}`;
+
+    // Left: 2D PSF stamp + aperture + sky annulus
+    const sx3 = 135, sy3 = H3 * 0.5, pxScale = 16;
+    const psfR = Math.max(12, sigmaSee * pxScale * 3.5);
+    const pg = ctx3.createRadialGradient(sx3, sy3, 1, sx3, sy3, psfR);
+    pg.addColorStop(0, "rgba(255,252,235,0.98)");
+    pg.addColorStop(0.35, "rgba(253,224,71,0.55)");
+    pg.addColorStop(0.7, "rgba(56,189,248,0.18)");
+    pg.addColorStop(1, "rgba(5,7,10,0)");
+    ctx3.fillStyle = pg; ctx3.beginPath(); ctx3.arc(sx3, sy3, psfR, 0, Math.PI * 2); ctx3.fill();
+
+    // Aperture circle + sky annulus
+    ctx3.strokeStyle = "#10b981"; ctx3.lineWidth = 2; ctx3.beginPath(); ctx3.arc(sx3, sy3, rap * pxScale, 0, Math.PI * 2); ctx3.stroke();
+    ctx3.strokeStyle = "rgba(148,163,184,0.55)"; ctx3.setLineDash([4, 3]); ctx3.lineWidth = 1.4;
+    ctx3.beginPath(); ctx3.arc(sx3, sy3, Math.min(115, (rap + 1.4) * pxScale), 0, Math.PI * 2); ctx3.stroke();
+    ctx3.beginPath(); ctx3.arc(sx3, sy3, Math.min(126, (rap + 2.4) * pxScale), 0, Math.PI * 2); ctx3.stroke();
+    ctx3.setLineDash([]);
+    ctx3.fillStyle = "#94a3b8"; ctx3.font = "10.5px monospace";
+    ctx3.fillText("Green: Target Aperture | Dashed: Sky Annulus", 20, H3 - 14);
+
+    // Right: SNR(r) curve
+    const gx3 = 300, gw3 = 295, gy3 = 38, gh3 = 215;
+    ctx3.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx3.beginPath(); ctx3.moveTo(gx3, gy3); ctx3.lineTo(gx3, gy3 + gh3); ctx3.lineTo(gx3 + gw3, gy3 + gh3); ctx3.stroke();
+    let maxSnr = 1;
+    for (let i = 1; i <= 65; i++) maxSnr = Math.max(maxSnr, snrForR(i / 10));
+    ctx3.strokeStyle = "#38bdf8"; ctx3.lineWidth = 2.4; ctx3.beginPath();
+    for (let i = 0; i <= 55; i++) {
+      const r = 1.0 + (i / 55) * 5.5;
+      const x = gx3 + ((r - 1.0) / 5.5) * gw3;
+      const y = gy3 + gh3 - (snrForR(r) / (maxSnr * 1.08)) * (gh3 - 14);
+      if (i === 0) ctx3.moveTo(x, y); else ctx3.lineTo(x, y);
+    }
+    ctx3.stroke();
+    const curX3 = gx3 + ((Math.min(6.5, Math.max(1.0, rap)) - 1.0) / 5.5) * gw3;
+    const curY3 = gy3 + gh3 - (snrNow / (maxSnr * 1.08)) * (gh3 - 14);
+    ctx3.fillStyle = "#10b981"; ctx3.beginPath(); ctx3.arc(curX3, curY3, 5, 0, Math.PI * 2); ctx3.fill();
+    ctx3.fillStyle = "#94a3b8"; ctx3.fillText("SNR vs. Aperture Radius r_ap (1.0 -> 6.5 px)", gx3, gy3 + gh3 + 20);
+    }
+
+    // --- CH4: DIFFERENTIAL PHOTOMETRY & BIWEIGHT DETRENDING ---
+    if (ANAT_DIRTY.ch4) {
+      ANAT_DIRTY.ch4 = false;
+      const c4 = document.getElementById("ch4-canvas"), ctx4 = c4.getContext("2d"), W4 = c4.width, H4 = c4.height;
+    ctx4.clearRect(0, 0, W4, H4);
+    const rng4 = seededRand(ANAT.ch4.seed);
+    const m4 = ANAT.ch4.mode, nComp = ANAT.ch4.ncomp, drift = ANAT.ch4.drift;
+    const N4 = 150;
+    const targetRaw = [], compSum = [], corrected = [];
+    for (let i = 0; i < N4; i++) {
+      const u = i / (N4 - 1);
+      const transit = Math.abs(u - 0.5) < 0.065 ? -0.025 : 0;
+      const airmass = (m4 === "clouds" || m4 === "varcomp") ? -0.045 * drift * u * u : 0;
+      const cloud = (m4 === "clouds" || m4 === "varcomp") ? -0.06 * drift * Math.exp(-((u - 0.34) ** 2) / 0.0028) : 0;
+      const spot = (m4 === "kyber" || m4 === "naive") ? 0.032 * drift * Math.sin(u * 10.5) : 0;
+      const noiseT = (rng4() - 0.5) * 0.006;
+      const tVal = 1.0 + airmass + cloud + spot + transit + noiseT;
+      targetRaw.push(tVal);
+
+      let cAcc = 0;
+      for (let cIdx = 0; cIdx < nComp; cIdx++) {
+        const varSig = (m4 === "varcomp" && cIdx === 0) ? 0.045 * Math.sin(u * 9.0) : 0;
+        cAcc += 1.0 + airmass + cloud + varSig + (rng4() - 0.5) * 0.006;
+      }
+      const cMean = cAcc / nComp;
+      compSum.push(cMean);
+      if (m4 === "clouds" || m4 === "varcomp") corrected.push(tVal / cMean);
+      else if (m4 === "kyber") corrected.push(1.0 + transit + noiseT);
+      else corrected.push(1.0 + (Math.abs(u - 0.5) < 0.065 ? transit * 0.52 : 0) + noiseT);
+    }
+    const drawLine4 = (arr, yBase, scale, col) => {
+      ctx4.strokeStyle = col; ctx4.lineWidth = 2; ctx4.beginPath();
+      arr.forEach((v, i) => {
+        const x = 24 + (i / (arr.length - 1)) * (W4 - 48), y = yBase + (1.0 - v) * scale;
+        if (i === 0) ctx4.moveTo(x, y); else ctx4.lineTo(x, y);
+      });
+      ctx4.stroke();
+    };
+    drawLine4(compSum, 72, 720, "rgba(148,163,184,0.65)");
+    drawLine4(targetRaw, 88, 720, "#38bdf8");
+    drawLine4(corrected, 215, 1100, m4 === "varcomp" || m4 === "naive" ? "#f59e0b" : "#10b981");
+    ctx4.fillStyle = "#94a3b8"; ctx4.font = "10.5px monospace";
+    ctx4.fillText("Top: Target (Cyan) & Comparison Ensemble (Gray) | Bottom: Corrected Curve", 24, H4 - 12);
+    const r4 = document.getElementById("ch4-readout");
+    if (m4 === "clouds") { r4.textContent = "Clouds Divided Out · True Dip Recovered"; r4.style.color = "#10b981"; }
+    else if (m4 === "varcomp") { r4.textContent = "Variable Comp Star Contaminates Ratio!"; r4.style.color = "#ef4444"; }
+    else if (m4 === "kyber") { r4.textContent = "KYBER Masked Biweight: 98% Depth Kept"; r4.style.color = "#10b981"; }
+    else { r4.textContent = "Naive Rolling Median Crushes Dip Core!"; r4.style.color = "#f59e0b"; }
+    }
+
+    // --- CH5: WHITE NOISE VS RED NOISE (LOG-LOG ALLAN DEVIATION) ---
+    if (ANAT_DIRTY.ch5) {
+      ANAT_DIRTY.ch5 = false;
+      const c5 = document.getElementById("ch5-canvas"), ctx5 = c5.getContext("2d"), W5 = c5.width, H5 = c5.height;
     ctx5.clearRect(0, 0, W5, H5);
-    const isP5 = ANAT.ch5.mode === "planet";
-    for (let i = 0; i < 60; i++) {
-      const u = i / 59, x = 28 + u * (W5 - 210);
-      const inIng = Math.abs(u - 0.38) < 0.08 || Math.abs(u - 0.62) < 0.08;
-      const heat = inIng ? 0.35 + 0.2 * Math.sin(ANAT.ch5.pulse) : 0.05;
-      ctx5.fillStyle = isP5 ? `rgba(56,189,248,${heat})` : `rgba(239,68,68,${heat})`;
-      ctx5.fillRect(x, 30, 8, H5 - 60);
-    }
-    ctx5.strokeStyle = "#f8fafc"; ctx5.lineWidth = 2.5; ctx5.beginPath();
-    for (let i = 0; i <= 100; i++) {
-      const u = i / 100, x = 28 + u * (W5 - 210);
-      const dip = Math.abs(u - 0.5) < 0.14 ? (isP5 ? 120 : 120 * (1 - Math.abs(u - 0.5) / 0.14)) : 0;
-      const y = 78 + dip;
+    const sw = ANAT.ch5.sw, sr5 = ANAT.ch5.sr, bins = [1, 2, 4, 8, 16, 32, 64];
+    const sig1 = Math.hypot(sw, sr5);
+    const obsAt = (n) => Math.sqrt((sw * sw) / n + sr5 * sr5);
+    const betaDur = Math.max(1.0, obsAt(16) / (sig1 / Math.sqrt(16)));
+    const bEl = document.getElementById("ch5-beta-readout");
+    bEl.textContent = `Pont β (N=16): ${betaDur.toFixed(2)}×`;
+    bEl.style.color = betaDur < 1.3 ? "#10b981" : (betaDur < 2.2 ? "#f59e0b" : "#ef4444");
+
+    const gx5 = 54, gw5 = W5 - 90, gy5 = 28, gh5 = 225;
+    ctx5.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx5.beginPath(); ctx5.moveTo(gx5, gy5); ctx5.lineTo(gx5, gy5 + gh5); ctx5.lineTo(gx5 + gw5, gy5 + gh5); ctx5.stroke();
+    const toX5 = (n) => gx5 + (Math.log2(n) / 6) * gw5;
+    const toY5 = (val) => gy5 + gh5 - ((Math.log10(Math.max(val, 20)) - 1.3) / 2.1) * (gh5 - 12);
+
+    // Ideal 1/sqrt(N) line
+    ctx5.strokeStyle = "rgba(255,255,255,0.45)"; ctx5.setLineDash([5, 4]); ctx5.lineWidth = 1.8; ctx5.beginPath();
+    bins.forEach((n, i) => {
+      const x = toX5(n), y = toY5(sig1 / Math.sqrt(n));
       if (i === 0) ctx5.moveTo(x, y); else ctx5.lineTo(x, y);
-    }
+    });
+    ctx5.stroke(); ctx5.setLineDash([]);
+
+    // Observed white + red curve
+    ctx5.strokeStyle = "#f59e0b"; ctx5.lineWidth = 2.6; ctx5.beginPath();
+    bins.forEach((n, i) => {
+      const x = toX5(n), y = toY5(obsAt(n));
+      if (i === 0) ctx5.moveTo(x, y); else ctx5.lineTo(x, y);
+    });
     ctx5.stroke();
-    // Gauge circle
-    const gx = W5 - 88, gy = H5 * 0.5;
-    ctx5.strokeStyle = "rgba(255,255,255,0.12)"; ctx5.lineWidth = 10; ctx5.beginPath(); ctx5.arc(gx, gy, 54, 0, Math.PI * 2); ctx5.stroke();
-    ctx5.strokeStyle = isP5 ? "#10b981" : "#ef4444"; ctx5.beginPath();
-    ctx5.arc(gx, gy, 54, -Math.PI / 2, -Math.PI / 2 + (isP5 ? 0.98 : 0.04) * Math.PI * 2); ctx5.stroke();
-    ctx5.fillStyle = "#fff"; ctx5.font = "bold 22px monospace"; ctx5.textAlign = "center";
-    ctx5.fillText(isP5 ? "98" : "4", gx, gy + 8);
+    ctx5.fillStyle = "#94a3b8"; ctx5.font = "10.5px monospace";
+    ctx5.fillText("Dashed: Ideal 1/√N White Noise | Amber: Actual Binned RMS (White + Red)", gx5, gy5 + gh5 + 22);
+    }
+
+    // --- CH6: MCMC FIT, EGRESS GAP & VETTING ---
+    const ch6Animated = ANAT.ch6.mode !== "clean" && ANAT.ch6.mode !== "gap";
+    if ((ch6Animated && ANAT_VIS.ch6) || ANAT_DIRTY.ch6) {
+      ANAT_DIRTY.ch6 = false;
+      if (ch6Animated) ANAT.ch6.t += 0.02;
+      const c6 = document.getElementById("ch6-canvas"), ctx6 = c6.getContext("2d"), W6 = c6.width, H6 = c6.height;
+    ctx6.clearRect(0, 0, W6, H6);
+    const m6 = ANAT.ch6.mode, rng6 = seededRand(ANAT.ch6.seed);
+    if (m6 === "clean" || m6 === "gap") {
+      // Draw MCMC sample family + data points (with gap at egress when m6 === "gap")
+      const nDraw = m6 === "gap" ? 18 : 10;
+      for (let d = 0; d < nDraw; d++) {
+        const shift = (rng6() - 0.5) * (m6 === "gap" ? 0.065 : 0.012);
+        ctx6.strokeStyle = m6 === "gap" ? "rgba(245,158,11,0.22)" : "rgba(56,189,248,0.20)";
+        ctx6.lineWidth = 1.4; ctx6.beginPath();
+        for (let i = 0; i <= 120; i++) {
+          const u = i / 120, x = 28 + u * (W6 - 56);
+          const dc = Math.abs(u - (0.5 + shift)) / 0.14;
+          const dip = dc < 1 ? 125 * (1 - 0.25 * dc * dc) : 0;
+          const y = 78 + dip;
+          if (i === 0) ctx6.moveTo(x, y); else ctx6.lineTo(x, y);
+        }
+        ctx6.stroke();
+      }
+      ctx6.fillStyle = "#f8fafc";
+      for (let i = 0; i < 65; i++) {
+        const u = i / 64;
+        if (m6 === "gap" && u > 0.54 && u < 0.72) continue;
+        const dc = Math.abs(u - 0.5) / 0.14;
+        const dip = dc < 1 ? 125 * (1 - 0.25 * dc * dc) : 0;
+        ctx6.beginPath(); ctx6.arc(28 + u * (W6 - 56), 78 + dip + (rng6() - 0.5) * 14, 2.8, 0, Math.PI * 2); ctx6.fill();
+      }
+      if (m6 === "gap") {
+        ctx6.fillStyle = "rgba(239,68,68,0.12)"; ctx6.fillRect(28 + 0.54 * (W6 - 56), 34, 0.18 * (W6 - 56), H6 - 70);
+        ctx6.fillStyle = "#fca5a5"; ctx6.font = "11px monospace";
+        ctx6.fillText("CLOUDS DROP OUT EGRESS", 28 + 0.54 * (W6 - 56) + 6, 52);
+      }
+    } else {
+      // Binary orbit + folded secondary/odd-even light curve
+      const ox = 120, oy = H6 * 0.5, orad = 70;
+      ctx6.strokeStyle = "rgba(255,255,255,0.16)"; ctx6.beginPath(); ctx6.arc(ox, oy, orad, 0, Math.PI * 2); ctx6.stroke();
+      ctx6.fillStyle = "#fde68a"; ctx6.beginPath(); ctx6.arc(ox, oy, 22, 0, Math.PI * 2); ctx6.fill();
+      const bx = ox + orad * Math.cos(ANAT.ch6.t), by = oy + orad * Math.sin(ANAT.ch6.t);
+      ctx6.fillStyle = m6 === "secondary" ? "#fb923c" : "#ef4444";
+      ctx6.beginPath(); ctx6.arc(bx, by, 10, 0, Math.PI * 2); ctx6.fill();
+
+      ctx6.strokeStyle = "#ef4444"; ctx6.lineWidth = 2.4; ctx6.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const u = i / 140, x = 235 + u * (W6 - 260);
+        let d = 0;
+        if (Math.abs(u - 0.25) < 0.055) d = 82;
+        if (Math.abs(u - 0.75) < 0.055) d = m6 === "secondary" ? 42 : 48;
+        const y = 105 + d;
+        if (i === 0) ctx6.moveTo(x, y); else ctx6.lineTo(x, y);
+      }
+      ctx6.stroke();
+      ctx6.fillStyle = "#fca5a5"; ctx6.font = "10.5px monospace";
+      ctx6.fillText(m6 === "secondary" ? "Primary (0.0) + Secondary Eclipse (0.5)" : "Odd Cycle (Deep) vs Even Cycle (Shallow)", 235, H6 - 18);
+      }
+    }
+
+    // --- CH7: O - C AND TTVs ---
+    if (ANAT_DIRTY.ch7) {
+      ANAT_DIRTY.ch7 = false;
+      const c7 = document.getElementById("ch7-canvas"), ctx7 = c7.getContext("2d"), W7 = c7.width, H7 = c7.height;
+    ctx7.clearRect(0, 0, W7, H7);
+    const gx7 = 48, gw7 = W7 - 76, midY7 = H7 * 0.5, scaleY7 = 4.6;
+    const nEpochs = 40;
+    // Prediction cone +- (0.6 + 0.14 * E) minutes
+    ctx7.fillStyle = "rgba(56,189,248,0.14)"; ctx7.beginPath();
+    for (let e = 0; e <= nEpochs; e++) {
+      const x = gx7 + (e / nEpochs) * gw7, sig = 0.6 + 0.14 * e;
+      if (e === 0) ctx7.moveTo(x, midY7 - sig * scaleY7); else ctx7.lineTo(x, midY7 - sig * scaleY7);
+    }
+    for (let e = nEpochs; e >= 0; e--) {
+      const x = gx7 + (e / nEpochs) * gw7, sig = 0.6 + 0.14 * e;
+      ctx7.lineTo(x, midY7 + sig * scaleY7);
+    }
+    ctx7.closePath(); ctx7.fill();
+
+    ctx7.strokeStyle = "rgba(255,255,255,0.28)"; ctx7.setLineDash([4, 4]);
+    ctx7.beginPath(); ctx7.moveTo(gx7, midY7); ctx7.lineTo(gx7 + gw7, midY7); ctx7.stroke(); ctx7.setLineDash([]);
+
+    const rng7 = seededRand(707);
+    let sqSum = 0;
+    ctx7.fillStyle = "#38bdf8";
+    for (let e = 0; e <= nEpochs; e += 2) {
+      const oc = (e * ANAT.ch7.dpSec) / 60.0 + ANAT.ch7.ttvMin * Math.sin((e / nEpochs) * Math.PI * 2.5) + (rng7() - 0.5) * 1.6;
+      sqSum += oc * oc;
+      const x = gx7 + (e / nEpochs) * gw7, y = midY7 - oc * scaleY7;
+      ctx7.beginPath(); ctx7.arc(x, Math.max(20, Math.min(H7 - 24, y)), 4, 0, Math.PI * 2); ctx7.fill();
+    }
+    const rms7 = Math.sqrt(sqSum / 21);
+    document.getElementById("ch7-oc-readout").textContent =
+      `RMS(O−C): ${rms7.toFixed(1)} min · ${ANAT.ch7.ttvMin > 1 ? "TTV Perturbation" : (Math.abs(ANAT.ch7.dpSec) > 1 ? "Period Slope Error" : "Linear Ephemeris")}`;
+    ctx7.fillStyle = "#94a3b8"; ctx7.font = "10.5px monospace";
+    ctx7.fillText("Epoch E = 0 -> 40 | Cyan Shaded Cone = ±1σ Ephemeris Uncertainty", gx7, H7 - 12);
+    }
   }
 
   // ==================== ANALYSIS WORKSPACE (PLOTLY) ====================
@@ -1339,6 +1774,14 @@
     document.getElementById("sb-period").addEventListener("input", e => { document.getElementById("sb-period-val").textContent = Number(e.target.value).toFixed(2) + " d"; });
     document.getElementById("sb-b").addEventListener("input", e => { document.getElementById("sb-b-val").textContent = Number(e.target.value).toFixed(2); });
     document.getElementById("sb-run-btn").addEventListener("click", runSandbox);
+
+    const facade = document.getElementById("nasa-video-facade");
+    if (facade) {
+      facade.addEventListener("click", () => {
+        const vid = facade.dataset.ytId || "Q4KjvPIbgMI";
+        facade.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0" title="NASA's New Planet Hunter: TESS" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      }, { once: true });
+    }
 
     const starsRes = await fetch("/api/stars");
     const starsData = await starsRes.json();

@@ -4,10 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <link rel="stylesheet" href="/styles.css" />
-  <script src="/vendor/three.min.js"></script>
-  <script src="/vendor/OrbitControls.js"></script>
-  <script src="/vendor/plotly.min.js"></script>
+  <script src="/vendor/three.min.js" defer></script>
+  <script src="/vendor/OrbitControls.js" defer></script>
 </head>
 <body>
   <div class="app-frame">
@@ -85,14 +85,17 @@
 
       <div id="telemetry-rail">
         <div>
+          <div class="rail-icon" title="KOI PR-AUC">◎</div>
           <div class="rail-val" id="rail-prauc">0.932</div>
           <div class="rail-lbl">KOI PR-AUC</div>
         </div>
         <div>
+          <div class="rail-icon" title="Stars Cached">✦</div>
           <div class="rail-val" id="rail-stars">40</div>
           <div class="rail-lbl">STARS CACHED</div>
         </div>
         <div>
+          <div class="rail-icon" title="Recovery Rate">⛨</div>
           <div class="rail-val" id="rail-rec">98.9%</div>
           <div class="rail-lbl">RECOVERY</div>
         </div>
@@ -141,19 +144,21 @@
         <div id="cmd-dock">
           <div class="dock-card">
             <div class="dock-hdr"><span>PIPELINE STATUS</span><span id="card1-gates">5/5 GATES</span></div>
-            <div style="display:flex; justify-content:center; align-items:center; flex:1;">
-              <svg width="128" height="58" viewBox="0 0 128 58" fill="none" style="opacity:0.9;">
-                <path d="M38 30L80 12L94 22L52 40L38 30Z" stroke="rgba(226,232,240,0.65)" stroke-width="1.2"/>
-                <path d="M52 40L94 22L94 31L52 49L52 40Z" stroke="rgba(148,163,184,0.45)" stroke-width="1"/>
-                <path d="M18 22L44 28M86 16L114 8" stroke="rgba(56,189,248,0.55)" stroke-width="1.2"/>
-                <ellipse cx="86" cy="17" rx="5" ry="7" transform="rotate(-20 86 17)" stroke="#38bdf8" stroke-width="1.2"/>
+            <div style="display:flex; justify-content:center; align-items:center; flex:1; position:relative; z-index:2;">
+              <svg width="154" height="68" viewBox="0 0 154 68" fill="none" style="opacity:0.94;">
+                <path d="M44 35L94 14L112 24L62 45L44 35Z" stroke="rgba(241,245,249,0.78)" stroke-width="1.25"/>
+                <path d="M62 45L112 24L112 34L62 55L62 45Z" stroke="rgba(148,163,184,0.52)" stroke-width="1"/>
+                <path d="M28 42L44 35L62 45L46 52L28 42Z" stroke="rgba(226,232,240,0.45)" stroke-width="1"/>
+                <path d="M16 24L48 31M102 18L136 8" stroke="rgba(125,211,252,0.65)" stroke-width="1.2"/>
+                <ellipse cx="101" cy="19" rx="6" ry="8" transform="rotate(-22 101 19)" stroke="#7dd3fc" stroke-width="1.2"/>
+                <circle cx="54" cy="36" r="2.2" fill="#e2e8f0"/>
               </svg>
             </div>
-            <div>
+            <div style="position:relative; z-index:2;">
               <div style="display:flex; justify-content:space-between; align-items:flex-end;">
                 <div>
                   <div style="font-size:13px; font-weight:700; color:#fff;" id="card1-star">—</div>
-                  <div style="font-size:9.5px; color:#10b981; font-family:var(--font-mono);" id="card1-status">● READY</div>
+                  <div style="font-size:9.5px; color:#6ee7b7; font-family:var(--font-mono);" id="card1-status">● READY</div>
                 </div>
                 <span style="font-size:10px; color:#cbd5e1; font-family:var(--font-mono);">100%</span>
               </div>
@@ -162,33 +167,28 @@
           </div>
 
           <div class="dock-card">
+            <img id="card2-bg-img" class="card-bg-img" src="/assets/news/kepler-10b.jpg" alt="" />
+            <div class="card-bg-vignette"></div>
             <div class="dock-hdr"><span>FOCUSED TARGET</span><span id="card2-period-tag">—</span></div>
-            <div style="position:absolute; inset:0; background:radial-gradient(circle at 52% 22%, rgba(148,197,255,0.20), transparent 62%); pointer-events:none;"></div>
-            <div style="flex:1; display:flex; align-items:center; justify-content:center; z-index:2;">
-              <svg width="210" height="82" viewBox="0 0 210 82" fill="none">
-                <circle cx="105" cy="24" r="19" fill="url(#card2moon)" opacity="0.85"/>
-                <path d="M0 78L36 56L74 66L114 48L158 64L210 52V82H0Z" fill="rgba(12,17,28,0.88)" stroke="rgba(186,230,253,0.32)" stroke-width="1"/>
-                <defs><radialGradient id="card2moon" cx="0.32" cy="0.28"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#1e293b" stop-opacity="0.1"/></radialGradient></defs>
-              </svg>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; z-index:2;">
+            <div style="flex:1;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; position:relative; z-index:2;">
               <div style="min-width:0;">
-                <div style="font-size:13px; font-weight:700; color:#fff; text-transform:uppercase;" id="card2-name">—</div>
-                <div style="font-size:10px; color:#94a3b8; margin-top:1px;" id="card2-class">—</div>
+                <div style="font-size:13.5px; font-weight:700; color:#fff; text-transform:uppercase; letter-spacing:0.03em;" id="card2-name">—</div>
+                <div style="font-size:10px; color:#cbd5e1; margin-top:2px;" id="card2-class">—</div>
               </div>
               <button class="circle-icon-btn" id="btn-card2-inspect" title="Open Inspector">↗</button>
             </div>
           </div>
 
           <div class="dock-card">
-            <div class="dock-hdr"><span>SYSTEM SCAN</span><span style="color:#10b981;">● LIVE</span></div>
-            <div style="flex:1; display:flex; align-items:center; justify-content:center;">
-              <canvas id="radar-canvas" width="148" height="78" style="width:148px; height:78px;"></canvas>
+            <div class="dock-hdr"><span>SYSTEM SCAN</span><span style="color:#6ee7b7;">● LIVE</span></div>
+            <div style="flex:1; display:flex; align-items:center; justify-content:center; position:relative; z-index:2;">
+              <canvas id="radar-canvas" width="156" height="82" style="width:156px; height:82px;"></canvas>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px; position:relative; z-index:2;">
               <div>
-                <div style="font-size:18px; font-weight:800; color:#fff; line-height:1; font-family:var(--font-mono);" id="card3-count">0</div>
-                <div style="font-size:8.5px; color:#94a3b8; font-family:var(--font-mono); margin-top:2px;">SIGNALS DETECTED</div>
+                <div style="font-size:18px; font-weight:700; color:#fff; line-height:1; font-family:var(--font-mono);" id="card3-count">0</div>
+                <div style="font-size:8.5px; color:#94a3b8; font-family:var(--font-mono); margin-top:3px;">SIGNALS DETECTED</div>
               </div>
               <button class="btn-pill" id="btn-solar-card" style="padding:4px 10px; font-size:9.5px; font-weight:700;">SOLAR SCALE &nbsp;↗</button>
             </div>
@@ -196,15 +196,15 @@
 
           <div class="dock-card">
             <div class="dock-hdr"><span>VETTING TIMELINE</span><span style="color:#cbd5e1;">ACTIVE</span></div>
-            <div class="tl-spine-wrap">
+            <div class="tl-spine-wrap" style="position:relative; z-index:2;">
               <div class="tl-spine-line"></div>
-              <div class="tl-item"><span class="tl-node"></span><span>Transit-Safe Biweight Clean</span><span style="color:#10b981;font-family:var(--font-mono);font-size:9px;">COMPLETE</span></div>
+              <div class="tl-item"><span class="tl-node"></span><span>Transit-Safe Biweight Clean</span><span style="color:#6ee7b7;font-family:var(--font-mono);font-size:9px;">COMPLETE</span></div>
               <div class="tl-item"><span class="tl-node"></span><span>Dual BLS → TLS + batman</span><span style="color:#94a3b8;font-family:var(--font-mono);font-size:9px;" id="tl-sde">FIT</span></div>
               <div class="tl-item tl-active-card">
                 <span class="tl-node" id="tl-gate-dot" style="left:-9px;"></span>
                 <div style="min-width:0;">
                   <div style="color:#fff;font-weight:700;font-size:10px;" id="tl-gates">5 Physics Gates · 5/5 PASS</div>
-                  <div style="color:#94a3b8;font-size:9px;font-family:var(--font-mono);" id="tl-score-sub">Calibrated AI: 100/100</div>
+                  <div style="color:#cbd5e1;font-size:9px;font-family:var(--font-mono);" id="tl-score-sub">Calibrated AI: 100/100</div>
                 </div>
                 <button class="circle-icon-btn" id="btn-tl-open" style="width:22px;height:22px;font-size:10px;">&gt;</button>
               </div>
@@ -214,10 +214,12 @@
 
           <!-- Card 5: Scroll to Explore Peek Card -->
           <div class="dock-card scroll-peek-card" id="btn-scroll-explore">
-            <div style="font-size:9.5px; font-weight:700; letter-spacing:0.12em; color:#e2e8f0; font-family:var(--font-mono); line-height:1.45;">
+            <img class="card-bg-img" src="/assets/news/toi-700.jpg" alt="" style="object-position:82% center; opacity:0.52;" />
+            <div class="card-bg-vignette"></div>
+            <div style="position:relative; z-index:2; font-size:9.5px; font-weight:700; letter-spacing:0.12em; color:#f8fafc; font-family:var(--font-mono); line-height:1.45;">
               SCROLL TO<br/>EXPLORE
             </div>
-            <button class="circle-icon-btn" style="margin-top:8px;">↓</button>
+            <button class="circle-icon-btn" style="position:relative; z-index:2; margin-top:8px;">↓</button>
           </div>
         </div>
 
@@ -265,179 +267,541 @@
       </div>
       <div class="news-grid" id="news-gallery"></div>
     </section>
+
+    <!-- Existing Citizen-Science Projects & NASA / Exoplanet Video Briefings -->
+    <section class="section-wrap" id="existing-projects-section">
+      <div class="section-hdr">
+        <div>
+          <div class="chapter-k">CITIZEN SCIENCE &amp; MISSION MEDIA · NASA &amp; ZOONIVERSE</div>
+          <h2 style="margin:4px 0 0 0; font-size:22px;">Existing Exoplanet Projects &amp; Video Briefings</h2>
+        </div>
+        <a class="btn-pill" href="https://www.zooniverse.org/projects?discipline=astronomy" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Browse Zooniverse Astronomy ↗</a>
+      </div>
+
+      <div class="explore-grid">
+        <!-- Fixed NASA Video + Curated Exoplanet YouTube Links -->
+        <div class="glass-panel video-stage">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div class="yt-meta">PINNED NASA MISSION VIDEO · NASA GODDARD</div>
+              <div style="font-size:15px; font-weight:700; margin-top:2px;">NASA’s New Planet Hunter: TESS</div>
+            </div>
+            <a class="btn-pill" href="https://www.youtube.com/watch?v=Q4KjvPIbgMI" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Open on YouTube ↗</a>
+          </div>
+          <div class="video-frame-wrap" id="nasa-video-facade" data-yt-id="Q4KjvPIbgMI" style="cursor:pointer;">
+            <img src="/assets/news/toi-700.jpg" alt="NASA's New Planet Hunter: TESS" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.78;" loading="lazy" />
+            <div style="position:absolute;inset:0;background:radial-gradient(circle,rgba(5,7,10,0.22),rgba(5,7,10,0.78));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;">
+              <div style="width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,0.92);color:#05070a;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 12px 32px rgba(0,0,0,0.6);">▶</div>
+              <span class="btn-pill" style="pointer-events:none;">Play NASA Goddard TESS Briefing</span>
+            </div>
+          </div>
+          <div class="video-links-list">
+            <a class="yt-link-card" href="https://www.youtube.com/watch?v=vXWlKrpqpvk" target="_blank" rel="noopener noreferrer">
+              <div>
+                <div class="yt-meta">NASA JPL · YOUTUBE</div>
+                <div class="yt-title">How to Use NASA’s Eyes on Exoplanets</div>
+              </div>
+              <span style="font-size:10.5px; color:#94a3b8; font-family:var(--font-mono);">Watch Video ↗</span>
+            </a>
+            <a class="yt-link-card" href="https://www.youtube.com/watch?v=AhWMOkrzKzs" target="_blank" rel="noopener noreferrer">
+              <div>
+                <div class="yt-meta">NASA GODDARD · YOUTUBE</div>
+                <div class="yt-title">NASA’s SDO Captures Mercury Transit Time-Lapse</div>
+              </div>
+              <span style="font-size:10.5px; color:#94a3b8; font-family:var(--font-mono);">Watch Video ↗</span>
+            </a>
+            <a class="yt-link-card" href="https://www.youtube.com/watch?v=64xIpaBypfo" target="_blank" rel="noopener noreferrer">
+              <div>
+                <div class="yt-meta">EXOPLANET SCIENCE · YOUTUBE</div>
+                <div class="yt-title">How Do We Find Planets? (Christiansen &amp; Mamajek)</div>
+              </div>
+              <span style="font-size:10.5px; color:#94a3b8; font-family:var(--font-mono);">Watch Video ↗</span>
+            </a>
+            <a class="yt-link-card" href="https://www.youtube.com/watch?v=qEToMzReRCw" target="_blank" rel="noopener noreferrer">
+              <div>
+                <div class="yt-meta">ASTROPHYSICS · YOUTUBE</div>
+                <div class="yt-title">Exoplanet Detection: The Transit Method</div>
+              </div>
+              <span style="font-size:10.5px; color:#94a3b8; font-family:var(--font-mono);">Watch Video ↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Zooniverse Live Astronomy Citizen-Science Projects -->
+        <div class="glass-panel zoo-panel">
+          <div>
+            <div class="yt-meta" style="color:#10b981;">ACTIVE CITIZEN SCIENCE · ZOONIVERSE ASTRONOMY</div>
+            <h3 style="margin:4px 0 4px 0; font-size:16px;">Hunt Real Signals Alongside Astronomers</h3>
+            <p style="margin:0 0 12px 0; font-size:12px; color:#cbd5e1; line-height:1.45;">
+              Complement KYBER’s automated vetting by inspecting live telescope light curves and circumstellar disks on Zooniverse.
+            </p>
+            <div class="zoo-list">
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/nora-dot-eisner/planet-hunters-tess" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Planet Hunters TESS</div>
+                  <div class="zoo-desc">Inspect real NASA TESS light curves by eye to uncover single-transit and multi-planet worlds missed by pipelines.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/ajnorton/superwasp-variable-stars" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">SuperWASP Variable Stars</div>
+                  <div class="zoo-desc">Classify periodic light curves—including eclipsing binaries, pulsators, and rotators—to separate impostors from planets.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/ssilverberg/disk-detective" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Disk Detective</div>
+                  <div class="zoo-desc">Identify protoplanetary and debris disks around nearby stars where new exoplanets are actively forming.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+              <a class="zoo-card" href="https://www.zooniverse.org/projects/zookeeper/galaxy-zoo" target="_blank" rel="noopener noreferrer">
+                <div>
+                  <div class="zoo-name">Galaxy Zoo</div>
+                  <div class="zoo-desc">Classify galaxy morphologies across deep-sky astronomical surveys in the flagship Zooniverse astronomy project.</div>
+                </div>
+                <span class="btn-pill" style="flex-shrink:0;">Join ↗</span>
+              </a>
+            </div>
+          </div>
+          <a class="btn-white" href="https://www.zooniverse.org/projects?discipline=astronomy" target="_blank" rel="noopener noreferrer" style="justify-content:center; text-decoration:none;">
+            Explore All Zooniverse Astronomy Projects →
+          </a>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- ==================== 2. ANATOMY OF A TRANSIT (5-CHAPTER LEARNING SIMULATOR) ==================== -->
+  <!-- ==================== 2. ANATOMY OF A TRANSIT (7-CHAPTER ASTROPHYSICS MODULE) ==================== -->
   <section id="view-anatomy" class="view-section">
     <div class="anatomy-shell">
       <aside class="glass-panel anatomy-rail" id="anatomy-rail">
         <div class="chapter-k" style="margin-bottom:10px;">ANATOMY OF A TRANSIT</div>
-        <div class="rail-step active" data-target="ch1"><span class="rail-num">01</span><span>The Transit Shadow</span></div>
-        <div class="rail-step" data-target="ch2"><span class="rail-num">02</span><span>Noisy Starlight</span></div>
-        <div class="rail-step" data-target="ch3"><span class="rail-num">03</span><span>Phase-Folding</span></div>
-        <div class="rail-step" data-target="ch4"><span class="rail-num">04</span><span>Catching Impostors</span></div>
-        <div class="rail-step" data-target="ch5"><span class="rail-num">05</span><span>Explainable AI</span></div>
+        <div class="rail-step active" data-target="ch1"><span class="rail-num">01</span><span>Transit Geometry</span></div>
+        <div class="rail-step" data-target="ch2"><span class="rail-num">02</span><span>Limb Darkening</span></div>
+        <div class="rail-step" data-target="ch3"><span class="rail-num">03</span><span>Aperture &amp; Seeing</span></div>
+        <div class="rail-step" data-target="ch4"><span class="rail-num">04</span><span>Differential &amp; Detrend</span></div>
+        <div class="rail-step" data-target="ch5"><span class="rail-num">05</span><span>White vs. Red Noise</span></div>
+        <div class="rail-step" data-target="ch6"><span class="rail-num">06</span><span>MCMC Fit &amp; Impostors</span></div>
+        <div class="rail-step" data-target="ch7"><span class="rail-num">07</span><span>O − C &amp; TTVs</span></div>
+        <div class="rail-step" data-target="ch8"><span class="rail-num">08</span><span>Formulas &amp; Sources</span></div>
       </aside>
 
       <div class="chapters-col">
-        <!-- CHAPTER 01 -->
+        <!-- CHAPTER 01: TRANSIT GEOMETRY -->
         <article class="glass-panel chapter-card" id="ch1">
           <div class="chapter-top">
             <div>
-              <div class="chapter-k">CHAPTER 01 · GEOMETRY &amp; LIMB DARKENING</div>
-              <h2 class="chapter-title">The Transit Shadow</h2>
-              <p class="chapter-lead">When an exoplanet crosses in front of its host star, it blocks a fraction (Rp/R*)² of starlight. Limb darkening and grazing impact parameter morph the dip from U-shaped to V-shaped.</p>
+              <div class="chapter-k">CHAPTER 01 · TRANSIT GEOMETRY</div>
+              <h2 class="chapter-title">A Shadow Crosses the Stellar Disc</h2>
+              <p class="chapter-lead">Every transit light curve encodes the star–planet geometry in three dimensionless ratios: the radius ratio <code>k = Rp / R★</code>, the scaled semi-major axis <code>a / R★</code>, and the sky-plane impact parameter <code>b = (a/R★) cos i</code>.</p>
             </div>
             <button class="btn-white" id="bridge-ch1" style="padding:8px 16px;">Inspect Real Kepler-10b Transit →</button>
           </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. Central Transit Depth &amp; Duration</h4>
+              <p>Across a uniform stellar disc, an opaque planet of radius ratio <code>k</code> blocks a fractional area equal to <code>k²</code>. At first and fourth contact (<code>t₁, t₄</code>) the centres are separated by <code>1 + k</code> stellar radii; Pythagoras gives the half-chord length <code>√((1+k)² − b²)</code>.</p>
+              <div class="anat-formula">δ ≈ k² = (Rp / R★)² &nbsp;|&nbsp; T₁₄ ≈ (P / π) arcsin( √((1 + k)² − b²) / (a / R★) )</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. Grazing V-Shapes &amp; Orbital Degeneracy</h4>
+              <p>When <code>b &gt; 1 − k</code>, the planet never fully enters the stellar disc—no flat bottom forms and the dip turns V-shaped. Furthermore, a higher <code>b</code> paired with a larger <code>a / R★</code> can trace nearly identical ingress/egress slopes, creating the classic <code>b–(a/R★)</code> degeneracy unless stellar density <code>ρ★</code> is constrained.</p>
+              <div class="anat-formula">T₂₃ ≈ (P / π) arcsin( √((1 − k)² − b²) / (a / R★) ) &nbsp;|&nbsp; Grazing if b &gt; 1 − k</div>
+            </div>
+          </div>
+
           <div class="sim-grid">
             <div class="sim-canvas-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:12px;">
-                <span style="color:#94a3b8;">LIVE PHOTOMETRY</span>
-                <span id="ch1-bright" style="color:#38bdf8; font-weight:700;">Star Brightness: 100.00%</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">PYTHAGOREAN CHORD &amp; LIGHT CURVE</span>
+                <span id="ch1-bright" style="color:#38bdf8; font-weight:700;">Flux: 100.00%</span>
               </div>
-              <canvas id="ch1-canvas" class="sim-canvas" width="620" height="290"></canvas>
+              <canvas id="ch1-canvas" class="sim-canvas" width="620" height="305"></canvas>
+              <div class="anat-kpi-strip">
+                <div class="anat-kpi"><div class="ak-lbl">Depth k²</div><div class="ak-val" id="ch1-kpi-depth">1.44%</div></div>
+                <div class="anat-kpi"><div class="ak-lbl">Total T₁₄</div><div class="ak-val" id="ch1-kpi-t14">2.84 h</div></div>
+                <div class="anat-kpi"><div class="ak-lbl">Flat Bottom T₂₃</div><div class="ak-val" id="ch1-kpi-t23">2.16 h</div></div>
+                <div class="anat-kpi"><div class="ak-lbl">Geometry</div><div class="ak-val" id="ch1-kpi-geom">U-Shaped</div></div>
+              </div>
             </div>
             <div class="sim-controls">
               <div class="preset-row">
                 <button class="btn-pill active" id="ch1-play">⏸ Pause</button>
-                <button class="btn-pill" data-ch1-size="0.10">Earth (1%)</button>
-                <button class="btn-pill" data-ch1-size="0.20">Neptune (4%)</button>
-                <button class="btn-pill" data-ch1-size="0.316">Hot Jupiter (10%)</button>
+                <button class="btn-pill" data-ch1-preset="central">Central (b=0)</button>
+                <button class="btn-pill" data-ch1-preset="jupiter">Hot Jupiter (k=0.14)</button>
+                <button class="btn-pill" data-ch1-preset="grazing">Grazing V-Shape</button>
+                <button class="btn-pill" data-ch1-preset="degen">Compact High-b</button>
               </div>
               <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Planet Position (Phase)</span><span class="ctrl-val" id="ch1-pos-val">0.00</span></div>
+                <div class="ctrl-hdr"><span>Planet Phase (t₁ → t₂ → Mid → t₃ → t₄)</span><span class="ctrl-val" id="ch1-pos-val">0.00</span></div>
                 <input type="range" id="ch1-pos" min="-120" max="120" value="0" />
               </div>
               <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Radius Ratio (Rp / R*)</span><span class="ctrl-val" id="ch1-rp-val">0.12</span></div>
-                <input type="range" id="ch1-rp" min="2" max="32" value="12" />
+                <div class="ctrl-hdr"><span>Radius Ratio k = Rp / R★</span><span class="ctrl-val" id="ch1-rp-val">0.12</span></div>
+                <input type="range" id="ch1-rp" min="2" max="28" value="12" />
               </div>
               <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Impact Parameter b (Center → Grazing)</span><span class="ctrl-val" id="ch1-b-val">0.15</span></div>
-                <input type="range" id="ch1-b" min="0" max="92" value="15" />
+                <div class="ctrl-hdr"><span>Impact Parameter b</span><span class="ctrl-val" id="ch1-b-val">0.15</span></div>
+                <input type="range" id="ch1-b" min="0" max="105" value="15" />
               </div>
-              <label class="toggle-row"><span>Quadratic Limb Darkening</span><input type="checkbox" id="ch1-ld" checked /></label>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Scaled Orbit a / R★ (P = 4.0 d)</span><span class="ctrl-val" id="ch1-ars-val">11.0</span></div>
+                <input type="range" id="ch1-ars" min="40" max="240" value="110" />
+              </div>
+              <label class="toggle-row"><span>Show Quadratic Limb Darkening</span><input type="checkbox" id="ch1-ld" checked /></label>
             </div>
           </div>
         </article>
 
-        <!-- CHAPTER 02 -->
+        <!-- CHAPTER 02: LIMB DARKENING -->
         <article class="glass-panel chapter-card" id="ch2">
           <div class="chapter-top">
             <div>
-              <div class="chapter-k">CHAPTER 02 · TRANSIT-SAFE BIWEIGHT CLEANING</div>
-              <h2 class="chapter-title">Noisy Starlight &amp; Transit-Safe Cleaning</h2>
-              <p class="chapter-lead">Raw spacecraft photometry hides 180 ppm Earth-like dips beneath stellar rotation spots and photon scatter. Naive filters crush the transit core—KYBER masks it first.</p>
+              <div class="chapter-k">CHAPTER 02 · LIMB DARKENING</div>
+              <h2 class="chapter-title">Why the Bottom Is Round</h2>
+              <p class="chapter-lead">A star is not a uniformly bright disc. Looking at disc centre penetrates deeper, hotter photospheric layers than looking near the edge (limb), curving the transit floor and making central transits deeper than <code>k²</code>.</p>
             </div>
-            <button class="btn-white" id="bridge-ch2" style="padding:8px 16px;">Compare Detrending in Workbench →</button>
+            <button class="btn-white" id="bridge-ch2" style="padding:8px 16px;">Inspect Limb-Darkened Fit in Workbench →</button>
           </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. Quadratic Intensity Law I(μ)</h4>
+              <p>In terms of the cosine of the viewing angle <code>μ = cos θ = √(1 − r²)</code>, the specific intensity drops smoothly from <code>1.0</code> at disc centre (<code>μ = 1</code>) toward <code>1 − u₁ − u₂</code> at the limb (<code>μ = 0</code>). Because central chords block hotter central flux, a planet of <code>k = 0.12</code> produces a dip deeper than <code>1.44%</code> (like HAT-P-33b).</p>
+              <div class="anat-formula">I(μ) / I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)², &nbsp; μ = √(1 − (r/R★)²)</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. Filter Bandpass Changes Depth, Not Mid-Time</h4>
+              <p>Stellar limb darkening is steepest in blue/UV filters (<code>u₁ ≈ 0.65</code>) and shallowest in the near-infrared (<code>u₁ ≈ 0.18</code>). Changing the photometric bandpass therefore alters the curvature and depth of the transit floor, while leaving the mid-transit timestamp <code>T₀</code> completely invariant.</p>
+              <div class="anat-formula">Blue (g'): deeper curved floor &nbsp;vs.&nbsp; Near-IR (z'): flatter box-like floor</div>
+            </div>
+          </div>
+
           <div class="sim-grid">
             <div class="sim-canvas-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:12px;">
-                <span style="color:#94a3b8;">FILTER SWEEP</span>
-                <span id="ch2-depth-readout" style="color:#10b981; font-weight:700;">Preserved Depth: 184.5 ppm</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">INTENSITY PROFILE I(μ) &amp; TRANSIT FLOOR</span>
+                <span id="ch2-depth-readout" style="color:#38bdf8; font-weight:700;">Mid-Transit Depth: 1.68% (vs 1.44% k²)</span>
               </div>
-              <canvas id="ch2-canvas" class="sim-canvas" width="620" height="290"></canvas>
+              <canvas id="ch2-canvas" class="sim-canvas" width="620" height="300"></canvas>
             </div>
             <div class="sim-controls">
               <div class="preset-row">
-                <button class="btn-pill" data-ch2-mode="raw">Raw Mess</button>
-                <button class="btn-pill" data-ch2-mode="naive">Naive Rolling Median (crushes dip!)</button>
-                <button class="btn-pill active" data-ch2-mode="kyber">KYBER Masked Biweight</button>
+                <button class="btn-pill" data-ch2-band="uniform">Uniform Disc (u₁=0, u₂=0)</button>
+                <button class="btn-pill" data-ch2-band="blue">Blue g' (Strong LD)</button>
+                <button class="btn-pill active" data-ch2-band="kepler">Kepler / V (Solar)</button>
+                <button class="btn-pill" data-ch2-band="nir">Near-IR z' (Flat)</button>
               </div>
               <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Stellar Wobble / Starspots</span><span class="ctrl-val" id="ch2-wobble-val">1.0×</span></div>
-                <input type="range" id="ch2-wobble" min="0" max="200" value="100" />
+                <div class="ctrl-hdr"><span>Linear Limb Coefficient u₁</span><span class="ctrl-val" id="ch2-u1-val">0.42</span></div>
+                <input type="range" id="ch2-u1" min="0" max="85" value="42" />
               </div>
               <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Photon Scatter</span><span class="ctrl-val" id="ch2-noise-val">60 ppm</span></div>
-                <input type="range" id="ch2-noise" min="10" max="180" value="60" />
+                <div class="ctrl-hdr"><span>Quadratic Limb Coefficient u₂</span><span class="ctrl-val" id="ch2-u2-val">0.24</span></div>
+                <input type="range" id="ch2-u2" min="-20" max="55" value="24" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Chord Impact Parameter b</span><span class="ctrl-val" id="ch2-b-val">0.15</span></div>
+                <input type="range" id="ch2-b" min="0" max="85" value="15" />
+              </div>
+              <div style="font-size:12px; color:#94a3b8; line-height:1.45;">
+                Dashed white curve shows the uniform-disc <code>k²</code> baseline; solid cyan shows the limb-darkened transit profile. Notice <code>T₀</code> stays locked at phase <code>0.00</code>.
               </div>
             </div>
           </div>
         </article>
 
-        <!-- CHAPTER 03 -->
+        <!-- CHAPTER 03: APERTURE PHOTOMETRY & SEEING -->
         <article class="glass-panel chapter-card" id="ch3">
           <div class="chapter-top">
             <div>
-              <div class="chapter-k">CHAPTER 03 · BLS → TLS PERIODOGRAM LOCK</div>
-              <h2 class="chapter-title">Phase-Folding &amp; Multi-Planet Hunting</h2>
-              <p class="chapter-lead">Drag the trial period until scattered transits across 30 days snap into alignment—driving the BLS/TLS Signal Detection Efficiency peak skyward.</p>
+              <div class="chapter-k">CHAPTER 03 · APERTURE PHOTOMETRY &amp; SEEING</div>
+              <h2 class="chapter-title">A Circle, an Annulus and the Seeing</h2>
+              <p class="chapter-lead">Telescopes spread point-like stars into a blurred seeing disc (PSF). Photometry sums pixel counts inside a circular target aperture <code>r_ap</code> and subtracts median sky brightness measured in an outer concentric annulus.</p>
             </div>
-            <button class="btn-white" id="bridge-ch3" style="padding:8px 16px;">Explore Multi-Planet Kepler-90 →</button>
           </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. Enclosed Flux vs. Sky Noise Trade-off</h4>
+              <p>For a 2D Gaussian seeing profile with <code>σ_see = FWHM / 2.355</code>, the fraction of stellar photons captured within radius <code>r_ap</code> rises rapidly while sky noise grows linearly with aperture radius. The optimal Signal-to-Noise Ratio peaks near <code>r_ap ≈ 1.4–1.6 × FWHM</code>.</p>
+              <div class="anat-formula">η(r) = 1 − exp( −r² / (2 σ_see²) ) &nbsp;|&nbsp; SNR(r) ∝ (F★ · η(r)) / √(F★ · η(r) + π r² · S_sky)</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. Fixed Aperture vs. Adaptive Seeing Tracking</h4>
+              <p>If atmospheric seeing swells mid-night, a fixed small aperture clips the wings of the PSF and induces fake flux drops. Scaling the aperture dynamically as <code>r_ap = 1.5 × FWHM(t)</code> keeps enclosed fraction <code>η</code> constant across changing seeing.</p>
+              <div class="anat-formula">Fixed r_ap: η drops when seeing worsens &nbsp;|&nbsp; Adaptive r_ap = k·FWHM: η = const</div>
+            </div>
+          </div>
+
           <div class="sim-grid">
             <div class="sim-canvas-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:12px;">
-                <span style="color:#94a3b8;">PHASE ALIGNMENT</span>
-                <span id="ch3-sde-readout" style="color:#38bdf8; font-weight:700;">BLS/TLS Peak SDE: 16.8</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">CCD SENSOR STAMP &amp; SNR CURVE</span>
+                <span id="ch3-snr-readout" style="color:#10b981; font-weight:700;">Enclosed η: 91.2% · SNR: 142</span>
               </div>
-              <canvas id="ch3-canvas" class="sim-canvas" width="620" height="290"></canvas>
+              <canvas id="ch3-canvas" class="sim-canvas" width="620" height="300"></canvas>
             </div>
             <div class="sim-controls">
-              <div class="ctrl-row">
-                <div class="ctrl-hdr"><span>Trial Period (True = 4.850 d)</span><span class="ctrl-val" id="ch3-per-val">4.850 d</span></div>
-                <input type="range" id="ch3-period" min="350" max="620" value="485" />
+              <div class="preset-row">
+                <button class="btn-pill active" data-ch3-mode="fixed">Fixed Aperture</button>
+                <button class="btn-pill" data-ch3-mode="adaptive">Adaptive (1.5× FWHM)</button>
+                <button class="btn-pill" id="ch3-opt-btn">Snap to Optimal SNR</button>
               </div>
-              <button class="btn-white" id="ch3-snap" style="width:100%; justify-content:center;">Snap to True Period (4.850 d)</button>
-              <div style="font-size:12px; color:#94a3b8; line-height:1.45;">
-                Once the strongest planet is locked, KYBER masks its transits and repeats the search iteratively to uncover multi-planet siblings.
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Atmospheric Seeing FWHM</span><span class="ctrl-val" id="ch3-fwhm-val">2.0 px</span></div>
+                <input type="range" id="ch3-fwhm" min="10" max="42" value="20" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Aperture Radius r_ap</span><span class="ctrl-val" id="ch3-rap-val">3.0 px</span></div>
+                <input type="range" id="ch3-rap" min="10" max="65" value="30" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Sky Background Brightness</span><span class="ctrl-val" id="ch3-sky-val">Low (Dark)</span></div>
+                <input type="range" id="ch3-sky" min="5" max="100" value="25" />
               </div>
             </div>
           </div>
         </article>
 
-        <!-- CHAPTER 04 -->
+        <!-- CHAPTER 04: DIFFERENTIAL PHOTOMETRY & TRANSIT-SAFE DETRENDING -->
         <article class="glass-panel chapter-card" id="ch4">
           <div class="chapter-top">
             <div>
-              <div class="chapter-k">CHAPTER 04 · ASTROPHYSICAL VETTING</div>
-              <h2 class="chapter-title">Catching Impostors (5 Physics Lie-Detectors)</h2>
-              <p class="chapter-lead">Eclipsing binaries can mimic exoplanet dips. KYBER's 5 physics gates inspect secondary eclipses, odd/even depth symmetry, duration vs. Kepler's 3rd law, and V-shape geometry.</p>
+              <div class="chapter-k">CHAPTER 04 · DIFFERENTIAL PHOTOMETRY &amp; DETRENDING</div>
+              <h2 class="chapter-title">The Atmosphere Divides Out</h2>
+              <p class="chapter-lead">Ground-based light curves sink with airmass <code>X</code> and passing haze; space-based light curves drift with starspots. Dividing by an ensemble of stable comparison stars—and masking transit cores before biweight detrending—recovers pure millimagnitude dips.</p>
             </div>
-            <button class="btn-white" id="bridge-ch4" style="padding:8px 16px;">Audit Real NASA Binary EB-Impostor-1 →</button>
+            <button class="btn-white" id="bridge-ch4" style="padding:8px 16px;">Compare Detrending in Workbench →</button>
           </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. Ensemble Differential Ratio &amp; Colour Terms</h4>
+              <p>Because airmass extinction and thin clouds attenuate all stars in the field by the same multiplicative factor, dividing target flux <code>T(t)</code> by the sum of constant comparison stars <code>∑ Cⱼ(t)</code> cancels atmospheric transparency—leaving only small second-order colour differences if a comparison star is much redder or bluer, or a bias if one comparison star is intrinsically variable.</p>
+              <div class="anat-formula">F_diff(t) = T(t) / ∑ Cⱼ(t) &nbsp;|&nbsp; σ_comp scales as 1 / √N_comp</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. Transit-Safe Masked Biweight Cleaning (KYBER)</h4>
+              <p>Space telescopes (Kepler/TESS) eliminate airmass, yet stellar rotation spots still obscure shallow 180 ppm Earth-sized transits. Naive rolling medians pull the baseline downward inside the transit, crushing its depth—whereas KYBER masks candidate dips first and fits a robust Tukey biweight trend.</p>
+              <div class="anat-formula">Naive median: crushes dip depth &nbsp;vs.&nbsp; KYBER masked biweight: ≥ 96% depth kept</div>
+            </div>
+          </div>
+
           <div class="sim-grid">
             <div class="sim-canvas-box">
-              <canvas id="ch4-canvas" class="sim-canvas" width="620" height="290"></canvas>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">TARGET + COMPARISON ENSEMBLE → CORRECTED CURVE</span>
+                <span id="ch4-readout" style="color:#10b981; font-weight:700;">Clouds Divided Out · Depth Preserved</span>
+              </div>
+              <canvas id="ch4-canvas" class="sim-canvas" width="620" height="300"></canvas>
             </div>
             <div class="sim-controls">
               <div class="preset-row">
-                <button class="btn-pill active" data-ch4-mode="planet">Real Exoplanet</button>
-                <button class="btn-pill" data-ch4-mode="secondary">Eclipsing Binary (Phase 0.5)</button>
-                <button class="btn-pill" data-ch4-mode="oddeven">Alternating Odd/Even</button>
-                <button class="btn-pill" data-ch4-mode="vshape">Grazing V-Shape</button>
+                <button class="btn-pill active" data-ch4-mode="clouds">Airmass + Passing Clouds</button>
+                <button class="btn-pill" data-ch4-mode="varcomp">Variable Comp Star (Alert!)</button>
+                <button class="btn-pill" data-ch4-mode="kyber">Space Spots: KYBER Biweight</button>
+                <button class="btn-pill" data-ch4-mode="naive">Space Spots: Naive Median</button>
               </div>
-              <div>
-                <div style="font-size:11px; color:#94a3b8; font-family:var(--font-mono); margin-bottom:6px;">REAL-TIME PHYSICS GATES</div>
-                <div class="gate-pill-row" id="ch4-gates"></div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Comparison Stars in Ensemble</span><span class="ctrl-val" id="ch4-ncomp-val">4 stars</span></div>
+                <input type="range" id="ch4-ncomp" min="1" max="8" value="4" />
               </div>
-              <div id="ch4-verdict-box" style="font-size:12.5px; color:#cbd5e1;"></div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Airmass / Spot Drift Strength</span><span class="ctrl-val" id="ch4-drift-val">1.0×</span></div>
+                <input type="range" id="ch4-drift" min="0" max="200" value="100" />
+              </div>
+              <button class="btn-pill" id="ch4-newnight">↻ Simulate New Night</button>
             </div>
           </div>
         </article>
 
-        <!-- CHAPTER 05 -->
+        <!-- CHAPTER 05: WHITE NOISE VS RED NOISE -->
         <article class="glass-panel chapter-card" id="ch5">
           <div class="chapter-top">
             <div>
-              <div class="chapter-k">CHAPTER 05 · 1D-CNN GRAD-CAM &amp; SHAP</div>
-              <h2 class="chapter-title">Explainable AI &amp; Calibrated Confidence</h2>
-              <p class="chapter-lead">A PyTorch 1D-CNN highlights transit ingress/egress via Grad-CAM, fused with 8 physics features inside an isotonic-calibrated XGBoost model (0–100 confidence, zero NASA catalog flags).</p>
+              <div class="chapter-k">CHAPTER 05 · CORRELATED NOISE &amp; PONT β</div>
+              <h2 class="chapter-title">White Noise Averages Away, Red Noise Does Not</h2>
+              <p class="chapter-lead">Random photon scatter shrinks by <code>1 / √N</code> when N exposures are binned together. Time-correlated systematics (atmospheric scintillation, thermal drift, stellar granulation) refuse to average down—captured by Pont et al. (2006) <code>β</code>.</p>
+            </div>
+            <button class="btn-white" id="bridge-ch5" style="padding:8px 16px;">Inspect Pont β in Workbench →</button>
+          </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. The 1/√N Law vs. Time-Correlated Plateau</h4>
+              <p>If consecutive frames are independent, averaging <code>N</code> points reduces RMS scatter from <code>σ₁</code> to <code>σ₁ / √N</code> (a straight −0.5 slope on a log-log Allan deviation plot). Correlated red noise <code>σ_r</code> adds a floor that dominates across transit-duration timescales.</p>
+              <div class="anat-formula">σ_white(N) = σ₁ / √N &nbsp;|&nbsp; σ_obs²(N) = σ_w² / N + σ_r²</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. Pont β Uncertainty Inflation &amp; Exposure Cadence</h4>
+              <p>Comparing the observed binned scatter over a transit duration against the white-noise prediction defines <code>β = σ_obs(N) / (σ₁ / √N) ≥ 1</code>. KYBER multiplies depth, timing, and SNR uncertainties by <code>β</code> (and why ultra-short 2 s exposures can suffer scintillation + readout overhead).</p>
+              <div class="anat-formula">β = σ_obs(N_dur) / (σ₁ / √N_dur) &nbsp;|&nbsp; SNR_corrected = SNR_white / β</div>
             </div>
           </div>
+
           <div class="sim-grid">
             <div class="sim-canvas-box">
-              <canvas id="ch5-canvas" class="sim-canvas" width="620" height="290"></canvas>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">LOG-LOG ALLAN RMS vs. BIN SIZE N</span>
+                <span id="ch5-beta-readout" style="color:#f59e0b; font-weight:700;">Pont β: 1.85×</span>
+              </div>
+              <canvas id="ch5-canvas" class="sim-canvas" width="620" height="300"></canvas>
             </div>
             <div class="sim-controls">
               <div class="preset-row">
-                <button class="btn-pill active" data-ch5-mode="planet">Confirmed U-Transit (98/100)</button>
-                <button class="btn-pill" data-ch5-mode="eb">EB Impostor (4/100)</button>
+                <button class="btn-pill" data-ch5-preset="space">Quiet Space (β ≈ 1.05)</button>
+                <button class="btn-pill active" data-ch5-preset="ground">Ground Scintillation (β ≈ 1.85)</button>
+                <button class="btn-pill" data-ch5-preset="storm">Heavy Drift (β ≈ 3.40)</button>
               </div>
-              <div id="ch5-shap-bars" style="display:flex; flex-direction:column; gap:6px;"></div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>White Noise σ_w (ppm)</span><span class="ctrl-val" id="ch5-sw-val">600 ppm</span></div>
+                <input type="range" id="ch5-sw" min="100" max="1500" value="600" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Correlated Red Noise σ_r (ppm)</span><span class="ctrl-val" id="ch5-sr-val">320 ppm</span></div>
+                <input type="range" id="ch5-sr" min="0" max="1200" value="320" />
+              </div>
+              <button class="btn-pill" id="ch5-reseed">↻ New Random Realisation</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 06: MCMC FIT & ASTROPHYSICAL VETTING -->
+        <article class="glass-panel chapter-card" id="ch6">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 06 · MCMC POSTERIORS &amp; VETTING IMPOSTORS</div>
+              <h2 class="chapter-title">How Certain Is the Mid-Time — and Is It Really a Planet?</h2>
+              <p class="chapter-lead">A single best-fit curve hides parameter uncertainties, especially if clouds erase egress. MCMC maps the full posterior percentiles, while KYBER's 5 physics gates + 1D-CNN Grad-CAM &amp; SHAP catch eclipsing-binary impostors.</p>
+            </div>
+            <button class="btn-white" id="bridge-ch6" style="padding:8px 16px;">Audit Real NASA Binary EB-Impostor-1 →</button>
+          </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. MCMC Medians, Percentiles &amp; The Egress-Gap Trap</h4>
+              <p>Markov-Chain Monte Carlo walks thousands of trial states through <code>(T₀, k, b, a/R★)</code> weighted by likelihood. When ingress is clean but clouds drop out egress, <code>T₀</code> slides along the gap and the 16th–84th percentile confidence interval balloons—which only joint multi-filter or multi-night fits can rescue.</p>
+              <div class="anat-formula">Posterior: T₀ = median ± (P₈₄ − P₁₆) / 2 &nbsp;|&nbsp; Egress gap ⇒ σ_T₀ × 3–5</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. KYBER's 5 Physics Lie-Detectors + Explainable AI</h4>
+              <p>Before trusting any fit, KYBER tests Odd vs. Even depths (<code>≤ 3σ</code>), Phase-0.5 Secondary Eclipses (<code>≤ 3σ</code>), Kepler 3rd-Law duration consistency (<code>[0.25, 1.65]</code>), flat-bottom fraction (<code>≥ 0.25</code>), and harmonic aliases, fused with a 1D-CNN (Grad-CAM) and calibrated XGBoost (SHAP).</p>
+              <div class="anat-formula">5 Physics Gates + 201-bin 1D-CNN Grad-CAM → Calibrated Score (0–100)</div>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">MCMC POSTERIOR / PHASE-FOLDED VETTING</span>
+                <span id="ch6-status-readout" style="color:#10b981; font-weight:700;">σ(T₀) = ±0.42 min · 5/5 GATES PASS</span>
+              </div>
+              <canvas id="ch6-canvas" class="sim-canvas" width="620" height="300"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="preset-row">
+                <button class="btn-pill active" data-ch6-mode="clean">Clean MCMC Transit</button>
+                <button class="btn-pill" data-ch6-mode="gap">Clouds at Egress (Trap)</button>
+                <button class="btn-pill" data-ch6-mode="secondary">EB Secondary (Phase 0.5)</button>
+                <button class="btn-pill" data-ch6-mode="oddeven">Odd/Even Binary</button>
+              </div>
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-family:var(--font-mono); margin-bottom:6px;">REAL-TIME KYBER GATES</div>
+                <div class="gate-pill-row" id="ch6-gates"></div>
+              </div>
+              <div id="ch6-shap-bars" style="display:flex; flex-direction:column; gap:5px;"></div>
+              <button class="btn-pill" id="ch6-rerun">↻ Re-sample MCMC Chain</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 07: O - C AND TTVs -->
+        <article class="glass-panel chapter-card" id="ch7">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 07 · OBSERVED MINUS CALCULATED &amp; TTVs</div>
+              <h2 class="chapter-title">Observed Minus Calculated (O − C)</h2>
+              <p class="chapter-lead">By tracking mid-transit timestamps across dozens of epochs, subtracting the linear ephemeris prediction <code>C = T₀ + E·P</code> exposes wrong periods, drifting ephemeris cones, and gravitational tugs from unseen sibling planets (TTVs).</p>
+            </div>
+            <button class="btn-white" id="bridge-ch7" style="padding:8px 16px;">Explore Multi-Planet Kepler-90 →</button>
+          </div>
+
+          <div class="anat-subgrid">
+            <div class="anat-note">
+              <h4>1. Linear Ephemeris &amp; Expanding Prediction Cone</h4>
+              <p>A strictly Keplerian two-body orbit repeats every <code>P</code> days, so epoch <code>E</code> occurs at <code>T_c(E) = T₀ + E·P</code>. Because any tiny period error <code>σ_P</code> multiplies by <code>E</code>, the prediction uncertainty fans out linearly into the future until a fresh transit re-anchors the ephemeris.</p>
+              <div class="anat-formula">O − C = T_obs(E) − (T₀ + E·P) &nbsp;|&nbsp; σ_C(E) = √( σ_T₀² + (E · σ_P)² )</div>
+            </div>
+            <div class="anat-note">
+              <h4>2. Wrong Period Slopes, TTVs &amp; Rp/R★ Drift</h4>
+              <p>A residual error <code>ΔP</code> in the assumed period tilts the entire <code>O − C</code> diagram into a straight diagonal line. By contrast, a true sinusoidal wave in <code>O − C</code> signals gravitational Transit Timing Variations (TTVs) from a companion planet, while monitoring <code>Rp/R★</code> across epochs verifies instrumental consistency.</p>
+              <div class="anat-formula">Slope ≠ 0 ⇒ ΔP error &nbsp;|&nbsp; Sinusoidal O−C ⇒ Multi-planet TTV perturbation</div>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="sim-canvas-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px;">
+                <span style="color:#94a3b8;">O − C TIMING RESIDUALS ACROSS 40 EPOCHS</span>
+                <span id="ch7-oc-readout" style="color:#38bdf8; font-weight:700;">RMS(O−C): 0.8 min · Linear Ephemeris</span>
+              </div>
+              <canvas id="ch7-canvas" class="sim-canvas" width="620" height="300"></canvas>
+            </div>
+            <div class="sim-controls">
+              <div class="preset-row">
+                <button class="btn-pill active" data-ch7-mode="exact">Accurate Period</button>
+                <button class="btn-pill" data-ch7-mode="slope">Wrong Period (Slope)</button>
+                <button class="btn-pill" data-ch7-mode="ttv">Multi-Planet TTV Wave</button>
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>Trial Period Offset ΔP (sec / orbit)</span><span class="ctrl-val" id="ch7-dp-val">0.0 s</span></div>
+                <input type="range" id="ch7-dp" min="-15" max="15" value="0" />
+              </div>
+              <div class="ctrl-row">
+                <div class="ctrl-hdr"><span>TTV Perturbation Amplitude (min)</span><span class="ctrl-val" id="ch7-ttv-val">0.0 min</span></div>
+                <input type="range" id="ch7-ttv" min="0" max="20" value="0" />
+              </div>
+              <div style="font-size:12px; color:#94a3b8; line-height:1.45;">
+                Shaded cyan fan shows the growing <code>±1σ_C(E)</code> ephemeris uncertainty cone over 40 orbital cycles.
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHAPTER 08: FORMULAS & SOURCES -->
+        <article class="glass-panel chapter-card" id="ch8">
+          <div class="chapter-top">
+            <div>
+              <div class="chapter-k">CHAPTER 08 · REFERENCE SUMMARY</div>
+              <h2 class="chapter-title">Formulas &amp; Astrophysical Sources</h2>
+              <p class="chapter-lead">Core equations powering both ground-based exoplanet transit reductions and KYBER's automated space-photometry pipeline.</p>
+            </div>
+          </div>
+          <div class="anat-ref-grid">
+            <div class="anat-note">
+              <h4>Transit Geometry &amp; Duration</h4>
+              <p>Seager &amp; Mallén-Ornelas (2003) analytic chord relations linking depth <code>δ</code>, duration <code>T₁₄</code>, impact parameter <code>b</code>, and stellar density <code>ρ★</code>.</p>
+              <div class="anat-formula">δ ≈ (Rp/R★)² · ρ★ ≈ (3π / GP²) · (a/R★)³</div>
+            </div>
+            <div class="anat-note">
+              <h4>Limb Darkening &amp; Transit Models</h4>
+              <p>Mandel &amp; Agol (2002) quadratic limb-darkening transit light curve implemented in KYBER via <code>batman</code> and <code>transitleastsquares</code>.</p>
+              <div class="anat-formula">I(μ)/I(1) = 1 − u₁(1 − μ) − u₂(1 − μ)²</div>
+            </div>
+            <div class="anat-note">
+              <h4>Biweight Detrending &amp; Red Noise</h4>
+              <p>Hippke et al. (2019) <code>wotan</code> transit-masked biweight detrending paired with Pont et al. (2006) correlated red-noise inflation <code>β</code>.</p>
+              <div class="anat-formula">β = σ_obs(N) / (σ₁ / √N) · σ_depth,red = β · σ_depth,white</div>
+            </div>
+            <div class="anat-note">
+              <h4>Ephemeris &amp; Vetting Pipeline</h4>
+              <p>Linear ephemeris tracking (ExoClock / NASA Exoplanet Archive conventions) and KYBER's 5 physics gates + 201-bin 1D-CNN + calibrated XGBoost.</p>
+              <div class="anat-formula">T_c(E) = T₀ + E·P · σ_C(E) = √(σ_T₀² + (E·σ_P)²)</div>
             </div>
           </div>
         </article>
@@ -634,8 +998,22 @@
       </div>
     </div>
   </section>
+
+  <!-- SITE FOOTER -->
+  <footer class="site-footer">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <strong style="color:#e2e8f0; letter-spacing:0.18em; font-size:11.5px;">KYBER</strong>
+      <span>· Team Synergy · StarForge SW-3 · Transit Photometry &amp; Physics Vetting</span>
+    </div>
+    <div class="footer-links">
+      <button type="button" onclick="document.getElementById('nav-desktop').click(); window.scrollTo({top:0,behavior:'smooth'});">Desktop 3D</button>
+      <button type="button" onclick="document.getElementById('nav-anatomy').click(); window.scrollTo({top:0,behavior:'smooth'});">Anatomy of a Transit</button>
+      <button type="button" onclick="document.getElementById('nav-analysis').click(); window.scrollTo({top:0,behavior:'smooth'});">Analysis Workbench</button>
+      <a href="https://www.zooniverse.org/projects?discipline=astronomy" target="_blank" rel="noopener noreferrer">Zooniverse Astronomy ↗</a>
+    </div>
+  </footer>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
