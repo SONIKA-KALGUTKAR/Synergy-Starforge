@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KYBER | Exoplanet Signal Hunter</title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
-  <link rel="stylesheet" href="/styles.css?v=23" />
+  <link rel="stylesheet" href="/styles.css?v=24" />
   <script src="/vendor/three.min.js" defer></script>
   <script src="/vendor/OrbitControls.js" defer></script>
 </head>
@@ -150,24 +150,8 @@
         <div id="cmd-dock">
           <div class="dock-card">
             <div class="dock-hdr"><span>PIPELINE STATUS</span><span id="card1-gates">5/5 GATES</span></div>
-            <div style="display:flex; justify-content:center; align-items:center; flex:1; position:relative; z-index:2;">
-              <svg width="154" height="68" viewBox="0 0 154 68" fill="none" style="opacity:0.95;" aria-label="Space telescope satellite">
-                <path d="M126 9L127.4 12.6L131 14L127.4 15.4L126 19L124.6 15.4L121 14L124.6 12.6Z" fill="#fde68a"/>
-                <path d="M118 17L98 25M121 20L101 28" stroke="rgba(125,211,252,0.55)" stroke-width="1" stroke-dasharray="2.5 2.5"/>
-                <polygon points="14,33 52,25 56,41 18,49" fill="rgba(56,189,248,0.12)" stroke="rgba(125,211,252,0.82)" stroke-width="1.2"/>
-                <path d="M26 30.5L30 46.5M39 27.8L43 43.8M16 41L54 33" stroke="rgba(125,211,252,0.42)" stroke-width="0.9"/>
-                <line x1="54" y1="33" x2="63" y2="35" stroke="rgba(241,245,249,0.75)" stroke-width="1.3"/>
-                <polygon points="98,35 136,27 140,43 102,51" fill="rgba(56,189,248,0.12)" stroke="rgba(125,211,252,0.82)" stroke-width="1.2"/>
-                <path d="M111 32.3L115 48.3M124 29.6L128 45.6M100 43L138 35" stroke="rgba(125,211,252,0.42)" stroke-width="0.9"/>
-                <line x1="91" y1="38" x2="100" y2="40" stroke="rgba(241,245,249,0.75)" stroke-width="1.3"/>
-                <rect x="63" y="29" width="28" height="20" rx="3" fill="rgba(15,23,42,0.85)" stroke="rgba(241,245,249,0.88)" stroke-width="1.3"/>
-                <path d="M72 29L84 16L97 23L87 34" fill="rgba(30,41,59,0.9)" stroke="rgba(241,245,249,0.88)" stroke-width="1.25" stroke-linejoin="round"/>
-                <ellipse cx="90.5" cy="19.5" rx="7.2" ry="3.2" transform="rotate(28 90.5 19.5)" fill="rgba(125,211,252,0.25)" stroke="#7dd3fc" stroke-width="1.35"/>
-                <path d="M70 49L77 56L84 49" stroke="rgba(241,245,249,0.65)" stroke-width="1.15"/>
-                <path d="M71 58.5Q77 62.5 83 58.5" stroke="#6ee7b7" stroke-width="1.2" stroke-linecap="round"/>
-                <circle cx="71" cy="39" r="2.2" fill="#6ee7b7"/>
-                <line x1="76" y1="39" x2="86" y2="39" stroke="rgba(226,232,240,0.55)" stroke-width="1.1" stroke-linecap="round"/>
-              </svg>
+            <div style="display:flex; justify-content:center; align-items:center; flex:1; position:relative; z-index:2; overflow:hidden;">
+              <img src="/assets/satellite.jpg" alt="Exoplanet space telescope satellite" style="width:162px; height:72px; object-fit:contain; mix-blend-mode:screen; pointer-events:none;" />
             </div>
             <div style="position:relative; z-index:2;">
               <div style="display:flex; justify-content:space-between; align-items:flex-end;">
@@ -275,8 +259,7 @@
     <section class="section-wrap">
       <div class="section-hdr">
         <div>
-          <div class="chapter-k">EXOPLANET DISPATCH · NASA &amp; KYBER HIGHLIGHTS</div>
-          <h2 style="margin:4px 0 0 0; font-size:22px;">Featured Benchmarks &amp; False-Positive Case Studies</h2>
+          <h2 style="margin:0; font-size:22px;">Exoplanet Stories</h2>
         </div>
         <button class="btn-pill" id="btn-news-to-anatomy">Learn How Transits Work →</button>
       </div>
@@ -1187,6 +1170,6 @@
   </section>
   </div>
 
-  <script src="/app.js?v=22" defer></script>
+  <script src="/app.js?v=25" defer></script>
 </body>
 </html>

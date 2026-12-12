@@ -1253,7 +1253,9 @@
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <span style="font-size:10px;font-family:var(--font-mono);color:${item.accent};font-weight:700;">${item.metric}</span>
-          <button class="btn-pill" data-news-star="${item.star_key}">Inspect ↗</button>
+          ${item.url
+            ? `<a class="btn-pill" href="${item.url}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Read Story ↗</a>`
+            : `<button class="btn-pill" data-news-star="${item.star_key}">Inspect ↗</button>`}
         </div>
       </div>
     `).join("");
