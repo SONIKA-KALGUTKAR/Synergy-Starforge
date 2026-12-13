@@ -168,6 +168,7 @@
     }
     if (anatEl) anatEl.classList.toggle("active", viewName === "anatomy");
     if (analEl) {
+      analEl.style.display = APP.starChosen ? "" : "none";
       analEl.classList.toggle("active", viewName === "analysis");
       analEl.href = `#/star/${slug}/analysis`;
       analEl.title = `Scoped Vetting Workbench, Triage, Stress Lab & Model Proof for ${displayStar}`;
@@ -482,12 +483,18 @@
         return;
       }
       if (parts[0] === "analysis") {
+        if (!APP.starChosen) {
+          APP.isRouting = false;
+          window.location.hash = "#/star";
+          return;
+        }
         const curSlug = starKeyToSlug(APP.starKey || "Kepler-10");
         APP.isRouting = false;
         window.location.hash = `#/star/${curSlug}/analysis`;
         return;
       }
       if (parts[0] === "star" && !parts[1]) {
+        APP.starChosen = false;
         APP.view = "star";
         D3D.heroInView = false;
         D3D.state.tourActive = false;
