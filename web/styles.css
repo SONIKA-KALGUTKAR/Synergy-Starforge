@@ -798,8 +798,8 @@ details.planet-acc[open] summary { border-bottom: 1px solid rgba(255, 255, 255, 
 .acc-param-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 
 .plots-4-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
-.archive-plot-box { padding: 20px 22px; min-height: 490px; display: flex; flex-direction: column; justify-content: space-between; }
-.archive-plot-div { width: 100%; height: 440px; }
+.archive-plot-box { padding: 20px 22px; min-height: 510px; display: flex; flex-direction: column; justify-content: space-between; }
+.archive-plot-div { width: 100%; height: 460px; }
 .archive-caption { font-size: 12px; color: #94a3b8; font-family: var(--font-mono); margin-top: 6px; }
 
 .anat-story-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 16px; }
@@ -829,8 +829,8 @@ details.planet-acc[open] summary { border-bottom: 1px solid rgba(255, 255, 255, 
   .ov-param-grid, .acc-param-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .anatomy-shell { grid-template-columns: 235px 1fr; gap: 22px; }
   .chapter-card { padding: 22px 24px; }
-  .archive-plot-box { min-height: 430px; padding: 18px; }
-  .archive-plot-div { height: 380px; }
+  .archive-plot-box { min-height: 480px; padding: 18px; }
+  .archive-plot-div { height: 430px; }
 }
 
 @media (max-width: 1180px) {
@@ -849,8 +849,8 @@ details.planet-acc[open] summary { border-bottom: 1px solid rgba(255, 255, 255, 
   .nav-right { width: 100%; justify-content: space-between; }
   .nav-search-wrap { flex: 1; width: auto; min-width: 0; }
   .star-page-topbar, #an-star-banner, .wb-toolbar { flex-direction: column; align-items: flex-start; }
-  .archive-plot-box { min-height: 360px; padding: 16px; }
-  .archive-plot-div { height: 320px; }
+  .archive-plot-box { min-height: 440px; padding: 16px; }
+  .archive-plot-div { height: 390px; }
   .sim-canvas { height: auto; aspect-ratio: 620 / 305; }
 }
 
@@ -910,8 +910,8 @@ details.planet-acc[open] summary { border-bottom: 1px solid rgba(255, 255, 255, 
   #plot-wb-raw, #plot-wb-clean, #plot-wb-folded, #plot-wb-bls, #plot-wb-residuals,
   #plot-wb-gauge, #plot-wb-shap, #plot-pr-curve, #plot-pr-cm, #plot-pr-inj,
   #plot-pr-missions, #plot-pr-fp, #plot-pr-cal { height: 250px !important; }
-  .archive-plot-box { min-height: 290px; padding: 12px; }
-  .archive-plot-div { height: 255px; }
+  .archive-plot-box { min-height: 410px; padding: 12px; }
+  .archive-plot-div { height: 360px; }
   .icet-filter, .glass-select { width: 100%; max-width: 100%; }
   .btn-white, .btn-dark, .btn-pill { white-space: normal; text-align: center; max-width: 100%; }
   code { word-break: break-word; }

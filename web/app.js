@@ -3538,8 +3538,20 @@
     };
     const normMethod = (m) => (methodColors[m] ? m : "Other");
     const colorOf = (m) => methodColors[m] || "#94a3b8";
-    const legendCfg = { orientation: "h", y: -0.32, x: 0, font: { size: 12.5 } };
-    const marginCfg = { l: 68, r: 22, t: 48, b: 112 };
+    const sampleEl = document.getElementById(`${prefix}-p1`);
+    const boxH = (sampleEl && sampleEl.clientHeight) ? sampleEl.clientHeight : 460;
+    const isNarrow = window.innerWidth <= 780;
+    const marginCfg = { l: 68, r: 22, t: 52, b: isNarrow ? 156 : 126 };
+    const plotH = Math.max(140, boxH - marginCfg.t - marginCfg.b);
+    const legendY = -(70 / plotH);
+    const legendCfg = {
+      orientation: "h",
+      y: legendY,
+      yanchor: "top",
+      x: 0.5,
+      xanchor: "center",
+      font: { size: isNarrow ? 11 : 12 },
+    };
 
     // --- CHART A: Exoplanet Radius vs Mass (log-x) ---
     const rmByMethod = {};
@@ -3820,13 +3832,13 @@
       Plotly.react("sp-anat-raw", [
         { x: raw.time, y: raw.flux, mode: "markers", marker: { size: 2.5, color: "rgba(148,163,184,0.5)" }, name: "Raw Flux" },
         { x: raw.time, y: raw.trend, mode: "lines", line: { color: "#f59e0b", width: 1.8 }, name: "Masked Trend" },
-      ], plotLayout("", { margin: { l: 48, r: 10, t: 10, b: 32 }, xaxis: { title: "Time (d)" }, yaxis: { title: "Flux" }, showlegend: true, legend: { orientation: "h", y: 1.15 } }), PLOTLY_CFG);
+      ], plotLayout("", { margin: { l: 52, r: 12, t: 36, b: 44 }, xaxis: { title: "Time (d)" }, yaxis: { title: "Flux" }, showlegend: true, legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0 } }), PLOTLY_CFG);
     }
 
     const cleanTraces = [];
     if (star_data?.naive_series) cleanTraces.push({ x: star_data.naive_series.time, y: star_data.naive_series.flux, mode: "markers", marker: { size: 2.5, color: "rgba(244,63,94,0.45)" }, name: "Naive Median" });
     if (star_data?.clean_series) cleanTraces.push({ x: star_data.clean_series.time, y: star_data.clean_series.flux, mode: "markers", marker: { size: 2.5, color: "rgba(56,189,248,0.72)" }, name: "KYBER Safe" });
-    Plotly.react("sp-anat-clean", cleanTraces, plotLayout("", { margin: { l: 48, r: 10, t: 10, b: 32 }, xaxis: { title: "Time (d)" }, yaxis: { title: "Normalized Flux" }, legend: { orientation: "h", y: 1.15 } }), PLOTLY_CFG);
+    Plotly.react("sp-anat-clean", cleanTraces, plotLayout("", { margin: { l: 52, r: 12, t: 36, b: 44 }, xaxis: { title: "Time (d)" }, yaxis: { title: "Normalized Flux" }, legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0 } }), PLOTLY_CFG);
 
     const bls = primary?.bls_periodogram || {};
     if (bls.periods && bls.periods.length > 2) {
@@ -3834,7 +3846,7 @@
       Plotly.react("sp-anat-bls", [
         { x: bls.periods, y: bls.power, mode: "lines", line: { color: "#38bdf8", width: 1.5 }, fill: "tozeroy", fillcolor: "rgba(56,189,248,0.12)", name: "BLS Power" },
         { x: [primary.period, primary.period], y: [0, mx * 1.04], mode: "lines", line: { color: "#10b981", width: 2, dash: "dash" }, name: `P=${Number(primary.period).toFixed(3)}d` },
-      ], plotLayout("", { margin: { l: 48, r: 10, t: 10, b: 32 }, xaxis: { title: "Period (d)" }, yaxis: { title: "Power" }, legend: { orientation: "h", y: 1.15 } }), PLOTLY_CFG);
+      ], plotLayout("", { margin: { l: 52, r: 12, t: 36, b: 44 }, xaxis: { title: "Period (d)" }, yaxis: { title: "Power" }, legend: { orientation: "h", y: 1.02, yanchor: "bottom", x: 0 } }), PLOTLY_CFG);
     } else {
       Plotly.react("sp-anat-bls", [], plotLayout("No periodic peak above threshold", { margin: { l: 40, r: 10, t: 36, b: 28 } }), PLOTLY_CFG);
     }
