@@ -966,26 +966,30 @@ body::before {
 .theme-toggle-icon { color: var(--cyan); font-size: 15px; line-height: 1; }
 .section-wrap { margin-top: 32px; }
 
-/* Light mode keeps the orbital canvas dark while making analysis pages readable. */
+/* Daylight mode: a pale emerald observatory palette that keeps KYBER's space/green
+   identity instead of falling back to a generic white dashboard. */
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="light"] body {
-  --bg-obsidian: #f4f7fb;
-  --glass-bg: rgba(255,255,255,.92);
-  --glass-bg-strong: #ffffff;
-  --glass-border: rgba(15,23,42,.12);
-  --glass-border-hi: rgba(15,23,42,.24);
-  --text-primary: #172033;
-  --text-muted: #64748b;
+  --bg-obsidian: #e8f6ee;
+  --glass-bg: rgba(247, 255, 250, .84);
+  --glass-bg-strong: #f8fffa;
+  --glass-border: rgba(5, 98, 70, .18);
+  --glass-border-hi: rgba(5, 98, 70, .34);
+  --text-primary: #102a22;
+  --text-muted: #527066;
+  --cyan: #0284c7;
+  --emerald: #059669;
   background:
-    radial-gradient(ellipse at 84% 8%, rgba(125, 211, 252, .16), transparent 38%),
-    #f4f7fb;
-  color: #172033;
+    radial-gradient(ellipse at 82% 5%, rgba(45, 212, 191, .25), transparent 40%),
+    radial-gradient(ellipse at 12% 44%, rgba(134, 239, 172, .22), transparent 36%),
+    linear-gradient(145deg, #eefbf3 0%, #e3f4eb 52%, #d9f0e5 100%);
+  color: #102a22;
 }
-html[data-theme="light"] body::before { opacity: .16; }
+html[data-theme="light"] body::before { opacity: .10; filter: sepia(.25) hue-rotate(92deg); }
 html[data-theme="light"] .top-navbar {
-  background: rgba(255,255,255,.9);
-  border-color: rgba(15,23,42,.12);
-  box-shadow: 0 12px 32px rgba(15,23,42,.09);
+  background: linear-gradient(115deg, rgba(252,255,253,.92), rgba(219,246,232,.88));
+  border-color: rgba(5, 98, 70, .20);
+  box-shadow: 0 14px 34px rgba(5, 74, 53, .14), inset 0 1px 0 rgba(255,255,255,.86);
 }
 html[data-theme="light"] .nav-wordmark,
 html[data-theme="light"] .nav-pill,
@@ -993,8 +997,16 @@ html[data-theme="light"] .theme-toggle,
 html[data-theme="light"] .footer-links a,
 html[data-theme="light"] .footer-links button { color: #334155; }
 html[data-theme="light"] .nav-pills,
-html[data-theme="light"] .theme-toggle { background: rgba(15,23,42,.04); border-color: rgba(15,23,42,.1); }
-html[data-theme="light"] .nav-pill.active { color: #0f172a; background: #e8f1fb; border-color: #cbd9e8; }
+html[data-theme="light"] .theme-toggle { background: rgba(5, 150, 105, .07); border-color: rgba(5, 98, 70, .14); }
+html[data-theme="light"] .nav-brand {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #073b2d, #075a42);
+  border: 1px solid rgba(16, 185, 129, .52);
+  box-shadow: 0 5px 14px rgba(5, 74, 53, .20);
+}
+html[data-theme="light"] .nav-brand .nav-wordmark { color: #f0fdf4; }
+html[data-theme="light"] .nav-pill.active { color: #064e3b; background: #c9f2dd; border-color: #86d9b0; }
 html[data-theme="light"] .nav-pill:hover,
 html[data-theme="light"] .footer-links a:hover,
 html[data-theme="light"] .footer-links button:hover { color: #0369a1; }
@@ -1039,7 +1051,7 @@ html[data-theme="light"] .btn-dark {
   box-shadow: 0 1px 2px rgba(15,23,42,.04);
 }
 html[data-theme="light"] .btn-pill:hover,
-html[data-theme="light"] .btn-dark:hover { color: #0f172a; background: #f1f5f9; border-color: #94a3b8; }
+html[data-theme="light"] .btn-dark:hover { color: #064e3b; background: #dff7e9; border-color: #6fc99a; }
 html[data-theme="light"] .glass-panel,
 html[data-theme="light"] .sub-nav,
 html[data-theme="light"] .anat-note,
@@ -1051,10 +1063,10 @@ html[data-theme="light"] .plot-card,
 html[data-theme="light"] .gate-card,
 html[data-theme="light"] .zoo-card,
 html[data-theme="light"] .yt-link-card {
-  color: #172033;
-  background: #fff;
-  border-color: rgba(15,23,42,.11);
-  box-shadow: 0 8px 26px rgba(15,23,42,.045);
+  color: #102a22;
+  background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(227,247,236,.92));
+  border-color: rgba(5,98,70,.14);
+  box-shadow: 0 9px 26px rgba(5,74,53,.07), inset 0 1px 0 rgba(255,255,255,.8);
 }
 html[data-theme="light"] .hero-stage,
 html[data-theme="light"] .hero-stage .glass-panel,
@@ -1090,6 +1102,32 @@ html[data-theme="light"] .anat-note h4,
 html[data-theme="light"] .news-title,
 html[data-theme="light"] .zoo-name,
 html[data-theme="light"] .yt-title { color: #172033 !important; }
+/* Landing-page cards use pale backgrounds in light mode, so the dark-theme
+   muted text colours must be explicitly replaced for accessible contrast. */
+html[data-theme="light"] .news-desc,
+html[data-theme="light"] .zoo-desc { color: #475569 !important; }
+html[data-theme="light"] .news-tag { color: #64748b !important; }
+html[data-theme="light"] .video-stage p,
+html[data-theme="light"] .zoo-panel > div > p { color: #475569 !important; }
+html[data-theme="light"] .yt-link-card span[style],
+html[data-theme="light"] .zoo-card .btn-pill { color: #475569 !important; }
+html[data-theme="light"] .news-card > div:last-child {
+  border-top-color: rgba(15, 23, 42, .12);
+}
+html[data-theme="light"] .section-wrap { border-top-color: rgba(5, 98, 70, .18); }
+/* The evidence box is populated dynamically and has dark-theme inline styles. */
+html[data-theme="light"] #wb-evidence-box {
+  color: #163d30 !important;
+  background: linear-gradient(135deg, #e2f8eb, #c7efd9) !important;
+  border-color: rgba(5, 120, 87, .30) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.76), 0 7px 18px rgba(5,74,53,.08);
+}
+html[data-theme="light"] #wb-evidence-box :is(div, ul, li, strong) {
+  color: #163d30 !important;
+}
+html[data-theme="light"] #wb-evidence-box > div:first-child {
+  color: #075a42 !important;
+}
 html[data-theme="light"] .verdict-planet { color: #047857 !important; }
 html[data-theme="light"] .verdict-review { color: #a16207 !important; }
 html[data-theme="light"] .verdict-fp { color: #b91c1c !important; }
@@ -1102,8 +1140,8 @@ html[data-theme="light"] table.kyber-table tr:hover,
 html[data-theme="light"] table.icet-table tr:hover { background: rgba(14,116,144,.06); }
 html[data-theme="light"] .table-wrap { border-color: rgba(15,23,42,.12); }
 html[data-theme="light"] .site-footer { border-color: rgba(15,23,42,.12); }
-html[data-theme="light"] .btn-white { color: #fff; background: #0f172a; border-color: #0f172a; }
-html[data-theme="light"] .btn-white:hover { color: #fff; background: #1e293b; }
+html[data-theme="light"] .btn-white { color: #fff; background: #047857; border-color: #047857; box-shadow: 0 8px 20px rgba(5, 120, 87, .20); }
+html[data-theme="light"] .btn-white:hover { color: #fff; background: #065f46; }
 
 @media (max-width: 780px) {
   .theme-toggle { padding: 0 10px; }
