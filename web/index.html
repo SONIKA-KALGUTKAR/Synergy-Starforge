@@ -291,6 +291,45 @@
       <div class="news-grid" id="news-gallery"></div>
     </section>
 
+    <!-- Custom Light-Curve CSV Upload -->
+    <section class="section-wrap" id="home-csv-section">
+      <div class="section-hdr">
+        <div>
+          <div class="chapter-k">CUSTOM TELEMETRY · LIVE PIPELINE</div>
+          <h2 style="margin:4px 0 0 0; font-size:22px;">Analyze Your Own Light-Curve CSV</h2>
+        </div>
+      </div>
+
+      <div class="home-upload-grid">
+        <div class="glass-panel home-upload-dropzone" id="home-csv-dropzone" tabindex="0" role="button" aria-label="Upload light-curve CSV file">
+          <input type="file" id="home-csv-input" accept=".csv" hidden />
+          <div class="home-upload-icon">⬆</div>
+          <div class="home-upload-title">Drop a Kepler or TESS CSV light curve here</div>
+          <div class="home-upload-sub">Runs transit-safe cleaning, dual BLS → TLS + <code>batman</code> fit, 5 physics gates, and ML scoring live.</div>
+          <div class="home-upload-actions">
+            <button type="button" class="btn-white" id="home-csv-pick-btn">Choose CSV File</button>
+          </div>
+          <div class="home-upload-status" id="home-csv-status">Required columns: <code>time</code>, <code>flux</code> (optional <code>flux_err</code>)</div>
+        </div>
+
+        <div class="glass-panel home-upload-info" id="home-csv-result-card">
+          <div id="home-csv-placeholder">
+            <div class="yt-meta">EXPECTED FORMAT · DEMO READY</div>
+            <h3 style="margin:6px 0 8px 0; font-size:17px;">Instant Vetting on External Photometry</h3>
+            <p style="margin:0 0 12px 0; font-size:13.5px; color:var(--text-muted); line-height:1.6;">
+              Upload any single-star time-series CSV with decimal days and normalized or raw flux. KYBER automatically estimates missing uncertainties, clips upward flares, and tests candidate periods.
+            </p>
+            <div class="home-csv-sample">
+              <code>time,flux,flux_err</code>
+              <code>120.539147,0.999734,0.000041</code>
+              <code>120.559581,0.999625,0.000041</code>
+            </div>
+          </div>
+          <div id="home-csv-summary" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Existing Citizen-Science Projects & NASA / Exoplanet Video Briefings -->
     <section class="section-wrap" id="existing-projects-section">
       <div class="section-hdr">

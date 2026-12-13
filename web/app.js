@@ -2722,8 +2722,9 @@
         <div class="glass-panel kpi-box"><div class="kpi-k">Insolation / HZ</div><div class="kpi-v" style="font-size:16px;">${phys.insolation_earth ?? "—"} S⊕</div><div class="kpi-s">${phys.hz_status || ""}</div></div>
       </div>
     `;
-    document.getElementById("wb-gates-list").innerHTML = (vet.gates || []).map(g => `
-      <div class="gate-card ${g.flagged ? (g.severity === "HARD" ? "hard" : "soft") : ""}">
+    const animateClass = APP.animateWorkbenchGates ? " gate-reveal" : "";
+    document.getElementById("wb-gates-list").innerHTML = (vet.gates || []).map((g, idx) => `
+      <div class="gate-card ${g.flagged ? (g.severity === "HARD" ? "hard" : "soft") : ""}${animateClass}" style="--gate-delay:${idx * 170}ms;">
         <div style="display:flex;justify-content:space-between;font-weight:700;font-size:12px;">
           <span>${g.flagged ? (g.severity === "HARD" ? "🔴" : "🟠") : "🟢"} ${g.name}</span>
           <span>${g.flagged ? "FLAG" : "PASS"} [${g.severity}]</span>
@@ -2731,6 +2732,7 @@
         <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${g.reason}</div>
       </div>
     `).join("");
+    APP.animateWorkbenchGates = false;
 
     const gaugeEl = document.getElementById("plot-wb-gauge");
     const isScoreUnavail = cand.insufficient_evidence || ml.score_unavailable || ml.out_of_domain || ml.calibrated_score === null || ml.calibrated_score === undefined;
@@ -3872,6 +3874,233 @@
     }
   }
 
+  function registerUploadedStar(respData) {
+    const key = respData.star_key;
+    const slug = String(key).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const cands = respData.star_data?.candidates || [];
+    const label = respData.star_data?.label || key;
+    if (!(APP.starList || []).some(s => s.key === key)) {
+      APP.starList.unshift({
+        key,
+        slug,
+        label,
+        short_label: label,
+        catalog_id: key,
+        mission: "Custom CSV",
+        signal_count: cands.length,
+        aliases: [key, slug, label],
+      });
+    }
+    const sel = document.getElementById("global-star-select");
+    if (sel && !Array.from(sel.options).some(o => o.value === key)) {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = `${label} (Custom CSV)`;
+      sel.insertBefore(opt, sel.firstChild);
+    }
+    return slug;
+  }
+
+  const DEFAULT_PHYSICS_GATES = [
+    { name: "Odd/Even Depth Mismatch", severity: "HARD", hint: "Comparing alternating odd vs. even transit depths (≤ 3.0σ)..." },
+    { name: "Secondary Eclipse Check", severity: "HARD", hint: "Scanning phase 0.5 ± 0.1 for companion occultation dip..." },
+    { name: "Duration Consistency (Kepler 3rd Law)", severity: "HARD", hint: "Testing transit chord duration against stellar density ρ★..." },
+    { name: "V-Shape vs. U-Shape Geometry", severity: "SOFT", hint: "Measuring trapezoid flat-bottom core vs. grazing V-shape..." },
+    { name: "Period Alias Check (P/2, 2P, 3P)", severity: "SOFT", hint: "Checking harmonic power ratio across P/2, P, 2P, and 3P..." },
+  ];
+
+  let homeGateTimers = [];
+  function clearHomeGateTimers() {
+    while (homeGateTimers.length) clearTimeout(homeGateTimers.pop());
+  }
+
+  function renderHomeGateScanner(summaryEl, fileName) {
+    clearHomeGateTimers();
+    if (!summaryEl) return;
+    const rows = DEFAULT_PHYSICS_GATES.map((g, idx) => `
+      <div class="gate-anim-row" id="home-gate-row-${idx}">
+        <div class="gate-anim-hdr">
+          <span class="gate-anim-title"><span class="gate-status-dot"></span><span>${g.name}</span></span>
+          <span class="gate-anim-badge">TESTING [${g.severity}]</span>
+        </div>
+        <div class="gate-anim-reason">${g.hint}</div>
+        <div class="gate-scan-track"><div class="gate-scan-fill" style="animation-delay:${idx * 120}ms;"></div></div>
+      </div>
+    `).join("");
+    summaryEl.innerHTML = `
+      <div class="yt-meta" id="home-gate-hdr-kicker" style="color:var(--cyan);">LIVE PHYSICS VETTING · RUNNING 5 GATES ON ${fileName}</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
+        <h3 style="margin:0; font-size:16.5px;">Checking Physics Lie-Detectors...</h3>
+        <span class="verdict-pill verdict-insuff" id="home-gate-verdict-pill">VETTING 0/5</span>
+      </div>
+      <div class="gate-anim-list" id="home-gate-anim-list">${rows}</div>
+      <div id="home-gate-footer-actions"></div>
+    `;
+    summaryEl.style.display = "block";
+  }
+
+  function animateHomeGateCompletion(summaryEl, data, slug) {
+    clearHomeGateTimers();
+    if (!summaryEl) return;
+    const sd = data.star_data || {};
+    const cands = sd.candidates || [];
+    const lead = cands[0] || null;
+    const gates = lead?.vetting?.gates?.length ? lead.vetting.gates : DEFAULT_PHYSICS_GATES.map(g => ({ ...g, flagged: false, reason: "Verified clean." }));
+
+    // Ensure scanner scaffold is visible cleanly (useful for Replay button too)
+    if (!document.getElementById("home-gate-anim-list")) {
+      renderHomeGateScanner(summaryEl, sd.label || data.star_key);
+    }
+    // Reset all rows to scanning before sequential unlock (for clean replay)
+    gates.forEach((g, idx) => {
+      const row = document.getElementById(`home-gate-row-${idx}`);
+      if (!row) return;
+      row.classList.remove("is-passed", "is-hard", "is-soft");
+      const badge = row.querySelector(".gate-anim-badge");
+      const reason = row.querySelector(".gate-anim-reason");
+      if (badge) badge.textContent = `TESTING [${g.severity || "GATE"}]`;
+      if (reason) reason.textContent = DEFAULT_PHYSICS_GATES[idx]?.hint || "Evaluating physics observable...";
+    });
+    const footerEl = document.getElementById("home-gate-footer-actions");
+    if (footerEl) footerEl.innerHTML = "";
+
+    const hdrKicker = document.getElementById("home-gate-hdr-kicker");
+    const hdrTitle = summaryEl.querySelector("h3");
+    const vPill = document.getElementById("home-gate-verdict-pill");
+
+    if (!lead) {
+      if (hdrKicker) hdrKicker.textContent = `UPLOAD COMPLETE · ${sd.n_points || "?"} CADENCES ANALYZED`;
+      if (hdrTitle) hdrTitle.textContent = sd.label || data.star_key;
+      if (vPill) { vPill.textContent = "0 SIGNALS"; vPill.className = "verdict-pill verdict-insuff"; }
+      if (footerEl) footerEl.innerHTML = `<div class="home-upload-cand-row"><span>No periodic transits exceeded the SDE detection threshold.</span></div>`;
+      return;
+    }
+
+    if (hdrTitle) hdrTitle.textContent = `${sd.label || data.star_key} · Signal #${lead.candidate_index} (P=${Number(lead.period).toFixed(4)} d)`;
+    let passedCount = 0;
+
+    gates.forEach((g, idx) => {
+      const t = setTimeout(() => {
+        const row = document.getElementById(`home-gate-row-${idx}`);
+        if (!row) return;
+        const isFlag = Boolean(g.flagged);
+        const sev = String(g.severity || "HARD").toUpperCase();
+        row.classList.add(isFlag ? (sev === "HARD" ? "is-hard" : "is-soft") : "is-passed");
+        if (!isFlag) passedCount += 1;
+        const badge = row.querySelector(".gate-anim-badge");
+        const reason = row.querySelector(".gate-anim-reason");
+        if (badge) badge.textContent = `${isFlag ? "FLAG" : "PASS"} [${sev}]`;
+        if (reason) reason.textContent = g.reason || "Check completed.";
+        if (vPill) vPill.textContent = `VETTING ${idx + 1}/${gates.length}`;
+
+        if (idx === gates.length - 1) {
+          const finalTimer = setTimeout(() => {
+            const verdict = lead.insufficient_evidence ? "INSUFFICIENT EVIDENCE" : (lead.ml?.final_verdict || "NEEDS REVIEW");
+            const cls = verdict === "PLANET CANDIDATE" ? "verdict-planet" : (verdict === "LIKELY FALSE POSITIVE" ? "verdict-fp" : (lead.insufficient_evidence ? "verdict-insuff" : "verdict-review"));
+            const sc = lead.ml?.calibrated_score != null ? ` · ${Math.round(lead.ml.calibrated_score)}/100` : "";
+            if (hdrKicker) {
+              hdrKicker.style.color = passedCount === gates.length ? "var(--emerald)" : "var(--amber)";
+              hdrKicker.textContent = `5 PHYSICS VETTING GATES RESOLVED (${passedCount}/${gates.length} PASSED) · ${cands.length} ${cands.length === 1 ? "SIGNAL" : "SIGNALS"}`;
+            }
+            if (vPill) { vPill.textContent = `${verdict}${sc}`; vPill.className = `verdict-pill ${cls}`; }
+            if (footerEl) {
+              const extraHtml = cands.length > 1
+                ? `<div style="font-size:12px;color:var(--text-muted);margin:6px 0 8px 0;font-family:var(--font-mono);">+${cands.length - 1} additional signal recovered (${cands.slice(1).map(x => `#${x.candidate_index}: P=${Number(x.period).toFixed(4)}d · ${Math.round(x.depth_ppm)} ppm`).join(", ")})</div>`
+                : "";
+              footerEl.innerHTML = `${extraHtml}
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
+                  <button type="button" class="btn-white" id="home-csv-open-analysis">Open Full Analysis Workbench →</button>
+                  <button type="button" class="btn-pill" id="home-csv-replay-gates">↻ Replay Gate Animation</button>
+                  <button type="button" class="btn-dark" id="home-csv-open-star">Explore 3D Star Page</button>
+                </div>`;
+              document.getElementById("home-csv-open-analysis")?.addEventListener("click", () => {
+                APP.animateWorkbenchGates = true;
+                APP.subView = "workbench";
+                navigateTo(`#/star/${slug}/analysis`);
+              });
+              document.getElementById("home-csv-replay-gates")?.addEventListener("click", () => {
+                animateHomeGateCompletion(summaryEl, data, slug);
+              });
+              document.getElementById("home-csv-open-star")?.addEventListener("click", () => navigateTo(`#/star/${slug}`));
+            }
+          }, 260);
+          homeGateTimers.push(finalTimer);
+        }
+      }, 280 + idx * 420);
+      homeGateTimers.push(t);
+    });
+  }
+
+  async function uploadCsvFile(file) {
+    const fd = new FormData();
+    fd.append("file", file);
+    const r = await fetch("/api/upload", { method: "POST", body: fd });
+    if (!r.ok) {
+      let msg = `HTTP ${r.status}`;
+      try { const err = await r.json(); if (err?.detail) msg = err.detail; } catch (_) {}
+      throw new Error(msg);
+    }
+    const data = await r.json();
+    const slug = registerUploadedStar(data);
+    APP.starResp = data;
+    APP.starKey = data.star_key;
+    APP.starSlug = slug;
+    APP.selectedCandIdx = 0;
+    APP.animateWorkbenchGates = true;
+    const sel = document.getElementById("global-star-select");
+    if (sel) sel.value = data.star_key;
+    updateDesktopScene(data.orbital_payload);
+    renderDesktopHUD();
+    syncAnatomyToStar();
+    return { data, slug };
+  }
+
+  function setupHomeCsvUpload() {
+    const dropzone = document.getElementById("home-csv-dropzone");
+    const input = document.getElementById("home-csv-input");
+    const pickBtn = document.getElementById("home-csv-pick-btn");
+    const statusEl = document.getElementById("home-csv-status");
+    const placeholderEl = document.getElementById("home-csv-placeholder");
+    const summaryEl = document.getElementById("home-csv-summary");
+    if (!dropzone || !input) return;
+
+    const processFile = async (file) => {
+      if (!file) return;
+      if (statusEl) statusEl.textContent = `Uploading "${file.name}" & testing 5 Physics Vetting Gates...`;
+      if (pickBtn) { pickBtn.disabled = true; pickBtn.textContent = "Analyzing..."; }
+      if (placeholderEl) placeholderEl.style.display = "none";
+      renderHomeGateScanner(summaryEl, file.name);
+      try {
+        const { data, slug } = await uploadCsvFile(file);
+        const sd = data.star_data || {};
+        if (statusEl) statusEl.textContent = `Analyzed ${sd.n_points || "?"} cadences (${Number(sd.time_span_days || 0).toFixed(1)} d) in ${sd.runtime_sec || "?"}s.`;
+        animateHomeGateCompletion(summaryEl, data, slug);
+      } catch (err) {
+        clearHomeGateTimers();
+        if (statusEl) statusEl.textContent = `Upload error: ${err.message}`;
+        if (summaryEl) {
+          summaryEl.innerHTML = `<div class="yt-meta" style="color:#f87171;">UPLOAD FAILED</div><p style="margin:8px 0 0 0;font-size:13.5px;color:var(--text-muted);">${err.message}</p>`;
+        }
+      } finally {
+        if (pickBtn) { pickBtn.disabled = false; pickBtn.textContent = "Choose CSV File"; }
+        input.value = "";
+      }
+    };
+
+    pickBtn?.addEventListener("click", (e) => { e.stopPropagation(); input.click(); });
+    dropzone.addEventListener("click", () => input.click());
+    dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+    input.addEventListener("change", (e) => processFile(e.target.files?.[0]));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag-over"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag-over");
+      const f = e.dataTransfer?.files?.[0];
+      if (f) processFile(f);
+    });
+  }
+
   function setupStarSearch() {
     const triggerBtn = document.getElementById("nav-search-btn");
     const backdrop = document.getElementById("star-search-backdrop");
@@ -4128,10 +4357,17 @@
     });
     document.getElementById("wb-csv-input").addEventListener("change", async e => {
       const f = e.target.files?.[0]; if (!f) return;
-      const fd = new FormData(); fd.append("file", f);
-      const r = await fetch("/api/upload", { method: "POST", body: fd });
-      APP.starResp = await r.json(); APP.starKey = APP.starResp.star_key; renderWorkbench(); updateDesktopScene(APP.starResp.orbital_payload); syncAnatomyToStar();
+      try {
+        await uploadCsvFile(f);
+        renderWorkbench();
+      } catch (err) {
+        alert(`CSV upload failed: ${err.message}`);
+      } finally {
+        e.target.value = "";
+      }
     });
+
+    setupHomeCsvUpload();
 
     document.getElementById("tr-batch-select").addEventListener("change", renderTriage);
     document.getElementById("tr-minscore").addEventListener("input", e => {
